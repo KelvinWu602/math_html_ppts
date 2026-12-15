@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>由 Vertex 出發：看懂 Completing the Square｜F4 Ch.4</title>
+<style>
+  :root{
+    --paper:#f7f4ed;
+    --card:#ffffff;
+    --ink:#14213d;
+    --muted:#647084;
+    --line:#e6dfd2;
+    --blue:#2563eb;
+    --blue-soft:#eaf1ff;
+    --orange:#ea580c;
+    --orange-soft:#fff0e6;
+    --teal:#0f766e;
+    --teal-soft:#e6f5f2;
+    --violet:#7c3aed;
+    --violet-soft:#f1eafe;
+    --rose:#be123c;
+    --rose-soft:#fff1f3;
+    --shadow:0 14px 34px rgba(20,33,61,.09);
+    --font:"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:var(--font);background:#0b1220;color:var(--ink);overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;}
+  .progress-track{position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.1);z-index:30;}
+  #progressBar{height:100%;width:8%;background:linear-gradient(90deg,var(--blue),#38bdf8);transition:width .35s ease;}
+  .stage-wrap{
+    position:relative;flex:1 1 auto;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #stage{
+    position:relative;width:1280px;height:720px;flex:0 0 auto;transform-origin:center center;
+    border-radius:20px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.45);background:var(--paper);
+  }
+  .slide{
+    position:absolute;inset:0;padding:40px 56px 32px;background:var(--paper);
+    opacity:0;visibility:hidden;pointer-events:none;transform:translateX(18px);
+    transition:opacity .35s ease,transform .35s ease,visibility .35s;
+    display:flex;flex-direction:column;
+  }
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);}
+  .eyebrow{font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--blue);line-height:1.3;}
+  .slide-head{flex:0 0 auto;}
+  .slide-head h2{margin:6px 0 0;font-size:38px;line-height:1.14;letter-spacing:-.025em;font-weight:850;}
+  .slide-head .sub{margin:8px 0 0;font-size:15.5px;color:var(--muted);line-height:1.45;}
+  .slide-body{flex:1;min-height:0;margin-top:20px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);}
+  canvas{display:block;width:100%;height:auto;}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto;}
+  .dot.blue{background:var(--blue);} .dot.orange{background:var(--orange);} .dot.teal{background:var(--teal);}
+  .dot.violet{background:var(--violet);}
+  .tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:850;letter-spacing:.03em;}
+  .tag.orange{background:var(--orange-soft);color:var(--orange);}
+  .tag.teal{background:var(--teal-soft);color:var(--teal);}
+  .tag.violet{background:var(--violet-soft);color:var(--violet);}
+  .tag.rose{background:var(--rose-soft);color:var(--rose);}
+
+  /* controls */
+  .controls{
+    position:relative;flex:0 0 auto;z-index:30;
+    min-height:52px;padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;
+    background:rgba(7,12,22,.94);color:#dbe5f5;font-size:13px;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .ctrl-nav{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;
+  }
+  .controls button{appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f8fafc;font:inherit;font-weight:700;min-height:36px;padding:0 14px;border-radius:10px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .15s,opacity .15s;}
+  .controls button:hover{background:rgba(255,255,255,.16);}
+  .controls button:active{transform:translateY(1px);}
+  .controls button:disabled{opacity:.38;cursor:default;}
+  .controls .page-label{min-width:54px;text-align:center;font-variant-numeric:tabular-nums;color:#aebbd0;font-weight:700;}
+  .controls .spacer{width:4px;}
+  .controls .key-hint{margin-left:4px;color:#8ea3c2;font-size:12px;}
+  .hint-key{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:5px;font-size:11px;color:#aebbd0;margin:0 2px;}
+  @media (max-width: 1024px), (pointer: coarse){
+    .controls{padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px));}
+    .controls button{min-height:42px;padding:0 15px;font-size:14px;}
+    .controls .key-hint, .controls .spacer{display:none;}
+    input[type=range]::-webkit-slider-thumb{width:28px !important;height:28px !important;}
+  }
+  @media (max-width: 680px){
+    .ctrl-nav{width:100%;justify-content:space-between;}
+    .ctrl-nav #prevBtn, .ctrl-nav #nextBtn{flex:1;max-width:140px;}
+  }
+
+  /* title */
+  .title-slide{
+    background:radial-gradient(900px 520px at 84% 28%,rgba(37,99,235,.28),transparent 62%),
+               radial-gradient(700px 500px at 12% 100%,rgba(234,88,12,.2),transparent 64%),#0c1730;
+    color:#f8fafc;padding:46px 62px 40px;overflow:hidden;
+  }
+  .title-slide::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.11) 1px,transparent 1.5px);background-size:26px 26px;opacity:.55;pointer-events:none;}
+  .title-top{position:relative;display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.06em;color:#aebed8;}
+  .chapter-chip{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-weight:800;color:#fff;letter-spacing:.04em;}
+  .title-main{position:relative;margin-top:72px;max-width:760px;z-index:2;}
+  .title-slide .eyebrow{color:#7dd3fc;font-size:13px;}
+  .title-slide h1{margin:14px 0 0;font-size:52px;line-height:1.14;letter-spacing:-.035em;font-weight:850;}
+  .title-slide h1 span{color:#fdba74;position:relative;display:inline-block;}
+  .title-slide h1 span::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;border-radius:6px;background:rgba(234,88,12,.32);z-index:-1;}
+  .title-sub{margin:21px 0 0;font-size:20px;line-height:1.55;color:#cbd8ee;font-weight:500;}
+  .title-tags{display:flex;gap:10px;margin-top:27px;flex-wrap:wrap;}
+  .title-tags span{padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);font-size:13px;color:#dbe7f8;font-weight:650;}
+  .title-foot{position:absolute;left:62px;bottom:32px;font-size:12px;color:#8ea3c2;}
+  .title-foot span{margin:0 7px;opacity:.5;}
+  .title-art{position:absolute;right:34px;bottom:72px;width:430px;height:340px;}
+
+  /* slide 2 */
+  .io-layout{display:grid;grid-template-columns:480px minmax(0,1fr);gap:20px;height:100%;}
+  .io-left{display:flex;flex-direction:column;gap:13px;min-height:0;justify-content:center;}
+  .machine-card{padding:15px 18px 14px;}
+  .machine-row{display:flex;align-items:center;gap:10px;margin-top:9px;}
+  .io-box{padding:9px 12px;border-radius:13px;text-align:center;font-weight:800;line-height:1.2;}
+  .io-box small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;font-weight:750;margin-bottom:3px;}
+  .io-box.input{background:var(--blue-soft);color:var(--blue);border:1px solid #cfe0ff;min-width:78px;}
+  .io-box.fn{flex:1;background:var(--ink);color:#fff;font-size:15px;padding:13px 10px;}
+  .io-box.output{background:var(--orange-soft);color:var(--orange);border:1px solid #fed7aa;min-width:100px;}
+  .arrow{font-size:20px;font-weight:850;color:#a89f8f;}
+  .io-table-card{padding:14px 16px 12px;flex:0 0 auto;display:flex;flex-direction:column;justify-content:flex-start;}
+  .io-table{width:100%;border-collapse:collapse;font-size:13.5px;text-align:center;}
+  .io-table th{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:7px 4px;border-bottom:1px solid var(--line);font-weight:800;}
+  .io-table td{padding:9px 4px;border-bottom:1px solid #f0ebe1;font-variant-numeric:tabular-nums;font-weight:650;}
+  .io-table tr:last-child td{border-bottom:none;}
+  .io-table th.active,.io-table td.active{outline:2px solid var(--blue);outline-offset:-3px;border-radius:8px;}
+  .io-question{
+    padding:15px 18px 14px;border-radius:17px;border:1px solid #fed7aa;
+    background:linear-gradient(135deg,#fff 0%,#fff7ed 100%);box-shadow:0 6px 18px rgba(20,33,61,.05);
+  }
+  .io-question .q-label{font-size:10.5px;font-weight:850;letter-spacing:.1em;color:var(--orange);text-transform:uppercase;}
+  .io-question .q-text{margin-top:6px;font-size:19px;line-height:1.35;font-weight:850;letter-spacing:-.015em;color:var(--ink);}
+  .io-question .q-text b{color:var(--orange);font-size:24px;margin-left:5px;}
+  .io-chart-card{padding:12px 15px 10px;display:flex;flex-direction:column;min-height:0;}
+  .io-chart-card canvas{margin-top:2px;}
+  .chart-caption{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:2px;}
+  .swatch-line{display:inline-block;width:20px;height:0;border-top:3px solid var(--blue);border-radius:2px;}
+  .io-controls{display:flex;align-items:center;gap:7px;margin-top:6px;}
+  #ioPlayBtn{appearance:none;border:1px solid var(--blue);background:var(--blue);color:#fff;font:inherit;font-size:12px;font-weight:750;height:30px;padding:0 11px;border-radius:9px;cursor:pointer;white-space:nowrap;}
+  #ioPlayBtn:hover{background:#1d4ed8;}
+  .io-chip-row{display:flex;gap:4px;}
+  .io-chip{appearance:none;border:1px solid var(--line);background:#fbfaf7;color:var(--ink);font:inherit;font-size:11.5px;font-weight:750;width:27px;height:30px;border-radius:8px;cursor:pointer;}
+  .io-chip:hover{background:#eef4ff;}
+  .io-chip.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+  #ioStatus{margin-left:auto;font-size:12px;font-weight:750;color:var(--orange);white-space:nowrap;font-variant-numeric:tabular-nums;}
+
+  /* slide 3 general form bar */
+  .general-form-bar{
+    margin-top:9px;display:flex;align-items:center;gap:7px;flex-wrap:nowrap;
+    font-size:21px;font-weight:850;letter-spacing:-.02em;color:var(--ink);
+  }
+  .general-form-bar .gf-label{
+    flex:0 0 auto;padding:4px 9px;border-radius:999px;background:var(--blue-soft);color:var(--blue);
+    font-size:10px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;margin-right:4px;
+  }
+  .general-form-bar input{
+    width:74px;height:40px;border:2px solid var(--line);border-radius:10px;background:#fff;
+    font:inherit;font-size:22px;font-weight:850;text-align:center;color:var(--ink);outline:none;
+    padding:2px 4px;font-variant-numeric:tabular-nums;
+  }
+  .general-form-bar input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12);}
+  .general-form-bar input::-webkit-outer-spin-button,
+  .general-form-bar input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .general-form-bar .gf-op{color:#9d9484;font-weight:750;margin:0 1px;}
+
+  .bar-control{padding:14px 15px 13px;flex:0 0 auto;}
+  .x-big{font-size:30px;font-weight:850;letter-spacing:-.03em;margin-top:4px;line-height:1.1;font-variant-numeric:tabular-nums;}
+  .x-big span{color:var(--blue);}
+  .bar-control input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;background:#dbe4f2;outline:none;margin:13px 0 0;cursor:pointer;}
+  .bar-control input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--blue);box-shadow:0 3px 9px rgba(37,99,235,.28);cursor:grab;}
+  .x-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:7px;font-variant-numeric:tabular-nums;}
+
+  /* slide 3 typography zoom */
+  .type-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;height:100%;}
+  .type-stage{padding:16px 24px 14px;display:flex;flex-direction:column;min-height:0;background:linear-gradient(160deg,#fff 0%,#f7faff 100%);}
+  .type-stage-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750;color:var(--muted);}
+  .type-expression{flex:1;display:flex;align-items:center;justify-content:center;gap:20px;min-height:210px;padding:6px 4px;overflow:hidden;}
+  .type-prefix{font-size:44px;font-weight:850;letter-spacing:-.035em;color:var(--ink);white-space:nowrap;line-height:1;}
+  .type-chunk{display:inline-block;font-weight:850;letter-spacing:-.04em;line-height:1.05;white-space:nowrap;transition:font-size .12s ease,color .15s ease;font-variant-numeric:tabular-nums;}
+  .type-readout{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);}
+  .type-pill{padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:800;background:#f7faff;border:1px solid #dce7ff;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .type-pill.orange{background:#fff8f0;border-color:#fde3c8;color:var(--orange);}
+  .type-pill.grey{background:#f3f4f6;border-color:#e5e7eb;color:var(--muted);}
+  .type-note{margin-left:auto;font-size:11.5px;font-weight:650;color:var(--muted);line-height:1.35;}
+  .type-side{display:flex;flex-direction:column;gap:11px;min-height:0;}
+  .type-range-row{display:flex;align-items:center;gap:5px;margin-top:10px;flex-wrap:wrap;}
+  .type-range-row .rl{font-size:9px;font-weight:850;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-right:1px;}
+  .type-range-btn{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:10.5px;font-weight:800;padding:4px 7px;border-radius:8px;cursor:pointer;}
+  .type-range-btn:hover{background:#eef4ff;}
+  .type-range-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .type-presets{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap;}
+  .type-presets button{appearance:none;border:1px solid var(--line);background:#fbfaf7;color:var(--ink);font:inherit;font-size:10.5px;font-weight:750;padding:5px 7px;border-radius:8px;cursor:pointer;}
+  .type-presets button:hover{background:#eef4ff;}
+  .type-conclusion{padding:14px 16px 13px;flex:1;display:flex;flex-direction:column;min-height:0;background:linear-gradient(150deg,#fff 0%,#fff9f2 100%);}
+  .type-conclusion h3{margin:6px 0 0;font-size:17px;line-height:1.4;letter-spacing:-.02em;}
+  .type-conclusion p{margin:8px 0 0;font-size:12px;line-height:1.5;color:#3d4960;}
+  .type-conclusion p b{color:var(--ink);}
+  .type-sign-rows{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .type-sign{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:12px;font-size:11.8px;font-weight:750;}
+  .type-sign.up{background:#f2f7ff;border:1px solid #cfe0ff;color:var(--blue);}
+  .type-sign.down{background:#fff8f0;border:1px solid #fde3c8;color:var(--orange);}
+  .type-sign .big{font-size:15px;font-weight:850;white-space:nowrap;}
+
+  /* slide 4/6 quiz */
+  .hidden{display:none !important;}
+  .quiz-page{display:flex;height:100%;}
+  .quiz-stage{width:100%;padding:20px 30px 22px;display:flex;flex-direction:column;background:linear-gradient(155deg,#fff 0%,#f7faff 100%);}
+  .quiz-top{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:750;line-height:1.3;}
+  .quiz-top .counter{font-weight:850;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .quiz-dots{display:flex;gap:6px;align-items:center;}
+  .quiz-dot{width:10px;height:10px;border-radius:50%;background:#dbe4f2;transition:background .15s,transform .15s;}
+  .quiz-dot.active{background:var(--blue);transform:scale(1.3);}
+  .quiz-dot.done{background:var(--teal);}
+  .quiz-dot.wrong{background:var(--rose);}
+  .quiz-new{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:12px;font-weight:750;padding:6px 11px;border-radius:9px;cursor:pointer;margin-left:auto;white-space:nowrap;}
+  .quiz-new:hover{background:#eef4ff;}
+  .quiz-play{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0 2px;min-height:0;}
+  .quiz-label{font-size:11.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);}
+  .quiz-fn-big{font-size:50px;font-weight:850;letter-spacing:-.035em;line-height:1.2;margin-top:10px;color:var(--ink);font-variant-numeric:tabular-nums;text-align:center;}
+  .quiz-choices{display:flex;gap:18px;margin-top:28px;}
+  .quiz-choice{appearance:none;border:2px solid var(--line);background:#fff;border-radius:18px;width:228px;padding:10px 18px 12px;font:inherit;cursor:pointer;text-align:center;transition:transform .12s,border-color .15s,background .15s;box-shadow:0 6px 18px rgba(20,33,61,.05);}
+  .quiz-choice .choice-graph{display:block;width:112px;height:50px;margin:0 auto 2px;overflow:visible;}
+  .quiz-choice .choice-text{display:block;font-size:19px;font-weight:850;margin-top:2px;}
+  .quiz-choice.up{color:var(--blue);}
+  .quiz-choice.down{color:var(--orange);}
+  .quiz-choice:hover{transform:translateY(-2px);background:#f7faff;border-color:#cfe0ff;}
+  .quiz-choice.down:hover{background:#fff8f0;border-color:#fed7aa;}
+  .quiz-choice.correct{background:var(--teal-soft);border-color:#8ccfc4;color:var(--teal);}
+  .quiz-choice.wrong{background:var(--rose-soft);border-color:#fecdd3;color:var(--rose);}
+  .quiz-choice:disabled{cursor:default;opacity:.5;box-shadow:none;}
+  .quiz-choice.correct:disabled,.quiz-choice.wrong:disabled{opacity:1;}
+  .quiz-feedback{min-height:46px;margin-top:18px;padding:8px 18px;border-radius:13px;font-size:16.5px;font-weight:800;text-align:center;line-height:1.4;color:var(--muted);max-width:760px;}
+  .quiz-feedback.ok{background:var(--teal-soft);color:var(--teal);}
+  .quiz-feedback.no{background:var(--rose-soft);color:var(--rose);}
+  .quiz-next{appearance:none;border:1px solid var(--blue);background:var(--blue);color:#fff;font:inherit;font-size:15px;font-weight:800;padding:10px 25px;border-radius:11px;cursor:pointer;margin-top:10px;}
+  .quiz-next:hover{background:#1d4ed8;}
+  .quiz-done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;}
+  .quiz-done .big-score{font-size:64px;font-weight:850;letter-spacing:-.04em;color:var(--blue);line-height:1;}
+  .quiz-done .done-title{font-size:16px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .quiz-done p{font-size:19px;font-weight:750;color:var(--ink);margin:0;}
+  .quiz-done small{font-size:13px;color:var(--muted);}
+  .q6-vertexline{margin-top:12px;font-size:22px;font-weight:750;color:#3d4960;}
+  .q6-vertexline b{color:var(--orange);font-size:25px;font-weight:850;}
+  .q6-choice{padding:16px 20px 15px;}
+  .q6-choice .choice-text{margin-top:0;font-size:21px;}
+  .q6-fill{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 15px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;font-size:19px;font-weight:800;color:var(--ink);}
+  .q6-fill input{width:88px;height:44px;border:2px solid #f0c28f;border-radius:10px;background:#fff;text-align:center;font:inherit;font-size:22px;font-weight:850;color:var(--ink);outline:none;}
+  .q6-fill input:focus{border-color:var(--orange);}
+  .q6-fill button{appearance:none;border:1px solid var(--orange);background:var(--orange);color:#fff;font:inherit;font-size:14px;font-weight:800;padding:10px 18px;border-radius:10px;cursor:pointer;margin-left:6px;}
+  .q6-fill button:hover{background:#c2410c;}
+  .q6-graph-panel{margin-top:8px;padding:8px 10px 5px;border-radius:14px;border:1px solid var(--line);background:#fbfaf7;width:min(700px,100%);}
+  .q6-graph-head{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:var(--muted);line-height:1.3;}
+  .q6-graph-head b{color:var(--ink);}
+  .q6-graph-panel canvas{width:100%;height:auto;margin-top:1px;}
+
+  /* slide 5 compare */
+  .compare-page{display:flex;flex-direction:column;gap:11px;height:100%;}
+  .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;min-height:0;}
+  .compare-card2{padding:11px 17px 10px;display:flex;flex-direction:column;min-height:0;}
+  .compare-card2.up{background:linear-gradient(160deg,#fff 0%,#f2f7ff 100%);border-color:#cfe0ff;}
+  .compare-card2.down{background:linear-gradient(160deg,#fff 0%,#fff7ee 100%);border-color:#fed7aa;}
+  .compare-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .compare-head h3{margin:0;font-size:17px;letter-spacing:-.01em;}
+  .compare-card2 canvas{width:100%;height:auto;margin:2px auto 2px;}
+  .compare-q{font-size:14px;font-weight:750;color:var(--ink);line-height:1.35;}
+  .compare-q b{color:var(--blue);font-size:18px;}
+  .compare-card2.down .compare-q b{color:var(--orange);}
+  .method-box{padding:10px 15px;border-radius:15px;background:var(--ink);color:#dbe7f8;font-size:12.5px;line-height:1.5;}
+  .method-box summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:8px;color:#fff;font-weight:750;}
+  .method-box summary::-webkit-details-marker{display:none;}
+  .method-box summary::after{content:"▸";margin-left:auto;color:#fdba74;font-weight:850;transition:transform .15s;}
+  .method-box[open] summary::after{transform:rotate(90deg);}
+  .method-answer{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.2);color:#dbe7f8;}
+  .method-answer b{color:#fdba74;}
+  .think-tag{flex:0 0 auto;padding:2px 7px;border-radius:999px;background:var(--orange-soft);color:var(--orange);font-size:9.5px;font-weight:850;letter-spacing:.07em;margin-top:1px;}
+
+  /* slides 7-12 algebra + graphs */
+  .ineq-card{padding:13px 15px 12px;border-radius:16px;background:linear-gradient(150deg,#fff 0%,#fff9f2 100%);border:1px solid var(--line);box-shadow:0 6px 18px rgba(20,33,61,.05);flex:1;display:flex;flex-direction:column;min-height:0;}
+  .ineq-line{font-size:16px;font-weight:800;color:var(--ink);line-height:1.45;margin-top:3px;}
+  .ineq-line.hl{color:var(--orange);}
+  .ineq-note{font-size:11.3px;color:var(--muted);margin-top:3px;line-height:1.4;}
+  .algebra-layout{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:18px;height:100%;}
+  .algebra-card{padding:22px 30px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(160deg,#fff 0%,#f7faff 100%);}
+  .algebra-fn{font-size:30px;font-weight:850;letter-spacing:-.02em;color:var(--blue);margin-top:12px;}
+  .algebra-step{font-size:27px;font-weight:800;letter-spacing:-.015em;line-height:1.6;color:var(--ink);margin-top:4px;}
+  .algebra-min{font-size:32px;font-weight:850;letter-spacing:-.025em;color:var(--orange);margin-top:14px;padding:10px 16px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;align-self:flex-start;}
+  .algebra-note{margin-top:14px;font-size:14px;color:#3d4960;line-height:1.5;}
+  .algebra-note b{color:var(--ink);}
+  .algebra-side{display:flex;flex-direction:column;min-height:0;}
+  .algebra-q{font-size:27px;font-weight:850;letter-spacing:-.02em;line-height:1.45;color:var(--ink);margin-top:12px;}
+  .focus-hint{margin:14px 0 0;font-size:13px;line-height:1.55;color:var(--muted);font-weight:600;}
+  .vertex-reveal{
+    margin-top:16px;padding:12px 16px;border-radius:14px;
+    background:linear-gradient(135deg,#fff7ed 0%,#ffedd5 100%);
+    border:2px solid #fb923c;color:#c2410c;
+    font-size:26px;font-weight:850;letter-spacing:-.02em;text-align:center;line-height:1.3;
+    opacity:0;transform:translateY(8px) scale(.96);transition:opacity .2s ease,transform .2s ease;
+    font-variant-numeric:tabular-nums;
+  }
+  .vertex-reveal.show{opacity:1;transform:none;animation:vertexGlow 1.15s ease-in-out infinite;}
+  @keyframes vertexGlow{
+    0%,100%{box-shadow:0 0 0 0 rgba(234,88,12,0), 0 0 0 rgba(234,88,12,0);}
+    50%{box-shadow:0 0 0 7px rgba(234,88,12,.14), 0 0 24px rgba(234,88,12,.42);}
+  }
+  .focus-calc{margin-top:15px;padding:11px 14px 10px;border-radius:14px;border:1px solid #fed7aa;background:#fffaf5;display:flex;flex-direction:column;gap:7px;}
+  .focus-calc .fc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .focus-calc .fc-label{font-size:10px;font-weight:850;letter-spacing:.1em;color:var(--orange);text-transform:uppercase;}
+  .focus-calc .fc-x{font-size:13px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .focus-calc-line{
+    padding:8px 12px;border-radius:11px;border:1px solid #fde3c8;background:#fff;
+    font-size:22px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    display:flex;align-items:baseline;justify-content:center;
+    transition:background .15s,border-color .15s;font-variant-numeric:tabular-nums;
+  }
+  .focus-calc-line .fc-fix{white-space:pre;}
+  .focus-calc-line .fc-slot{display:inline-block;width:58px;text-align:center;font-variant-numeric:tabular-nums;}
+  .focus-calc-line .fc-slot.fc-out{width:66px;text-align:left;padding-left:5px;}
+  .focus-calc-line.min-hit{border-color:#fb923c;color:#c2410c;animation:minGlow 1.05s ease-in-out infinite;}
+  @keyframes minGlow{
+    0%,100%{background:#fff7ed;box-shadow:0 0 0 0 rgba(234,88,12,0), 0 0 0 rgba(234,88,12,0);}
+    50%{background:#ffedd5;box-shadow:0 0 0 6px rgba(234,88,12,.16), 0 0 24px rgba(234,88,12,.48);}
+  }
+  .focus-calc input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;background:#e6d8c8;outline:none;cursor:pointer;}
+  .focus-calc input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;border-radius:50%;background:#fff;border:5px solid var(--orange);box-shadow:0 3px 9px rgba(234,88,12,.3);cursor:grab;}
+  .focus-calc .fc-ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:2px;}
+
+  /* slide 13 matching */
+  .vf-summary-layout{display:flex;flex-direction:column;gap:14px;height:100%;}
+  .vf-table-card{padding:10px 20px 8px;flex:0 0 auto;}
+  .vf-table{width:100%;border-collapse:collapse;font-size:14px;}
+  .vf-table th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:9px 8px;border-bottom:2px solid var(--line);text-align:left;font-weight:850;}
+  .vf-table td{padding:12px 8px;border-bottom:1px solid #f0ebe1;font-weight:700;color:#3d4960;vertical-align:middle;font-variant-numeric:tabular-nums;}
+  .vf-table tr:last-child td{border-bottom:none;}
+  .vf-table td.fn{font-size:15.5px;font-weight:850;color:var(--ink);white-space:nowrap;}
+  .vf-table td.match{font-size:14px;font-weight:750;color:#9aa6b8;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .vf-table td.num{font-size:15px;font-weight:850;color:var(--ink);}
+  .vf-table td.num.hot{color:var(--orange);}
+  .vf-table td.vert{font-size:16.5px;font-weight:850;color:var(--blue);white-space:nowrap;}
+  .vf-table tr.down td.vert{color:var(--orange);}
+  .pattern-card{flex:1;padding:17px 22px;display:grid;grid-template-columns:0.85fr 1.15fr;gap:24px;align-items:center;min-height:0;background:linear-gradient(150deg,#fff 0%,#fff9f2 100%);}
+  .vf-big{margin-top:11px;font-size:31px;font-weight:850;letter-spacing:-.025em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .match-area{padding:14px 16px;border-radius:14px;border:1px dashed #e3b98f;background:#fff;margin-top:8px;transition:box-shadow .2s,border-color .2s;}
+  .match-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:19px;font-weight:800;color:var(--ink);line-height:1.4;}
+  .match-row + .match-row{margin-top:9px;}
+  .match-text{white-space:nowrap;}
+  .match-slot{display:inline-flex;align-items:center;justify-content:center;width:48px;height:42px;border-radius:10px;border:2px dashed #f0b36e;background:#fffaf5;font-size:22px;font-weight:850;color:var(--orange);cursor:pointer;vertical-align:middle;transition:border-color .15s,background .15s,transform .12s,box-shadow .15s;user-select:none;}
+  .match-slot:hover,.match-slot.drag-over{background:#fff1e2;border-color:var(--orange);}
+  .match-slot.filled{border-style:solid;border-color:var(--orange);background:#fff7ed;}
+  .match-slot.correct{border-color:#2f9e8f;background:var(--teal-soft);color:var(--teal);}
+  .match-slot.wrong{border-color:var(--rose);background:var(--rose-soft);color:var(--rose);}
+  .match-bank{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .match-token{display:inline-flex;align-items:center;justify-content:center;width:44px;height:40px;border-radius:10px;background:var(--blue);color:#fff;font-size:22px;font-weight:850;cursor:grab;box-shadow:0 4px 10px rgba(37,99,235,.25);transition:opacity .15s,transform .15s,box-shadow .15s;user-select:none;}
+  .match-token:hover{transform:translateY(-2px);}
+  .match-token.selected{outline:3px solid rgba(37,99,235,.35);outline-offset:2px;transform:translateY(-2px);}
+  .match-token.used{display:none;}
+  .match-reset{appearance:none;border:1px solid var(--line);background:#fbfaf7;color:var(--ink);font:inherit;font-size:11px;font-weight:750;padding:6px 9px;border-radius:8px;cursor:pointer;margin-left:4px;}
+  .match-reset:hover{background:#eef4ff;}
+  .match-feedback{font-size:12px;font-weight:800;color:var(--muted);margin-left:auto;}
+  .match-feedback.ok{color:var(--teal);}
+  .match-feedback.no{color:var(--rose);}
+  .match-area.matched{border-color:#fb923c;animation:matchGlow 1.1s ease-in-out infinite;}
+  @keyframes matchGlow{
+    0%,100%{box-shadow:0 0 0 0 rgba(234,88,12,0), 0 0 0 rgba(234,88,12,0);}
+    50%{box-shadow:0 0 0 6px rgba(234,88,12,.14), 0 0 26px rgba(234,88,12,.42);}
+  }
+
+  /* slide 14 explorer */
+  .explore-page{display:flex;flex-direction:column;height:100%;}
+  .explore-layout{display:grid;grid-template-columns:minmax(0,1fr) 334px;gap:18px;flex:1;min-height:0;}
+  .explore-chart{padding:12px 15px 10px;display:flex;flex-direction:column;min-height:0;}
+  .explore-chart canvas{margin-top:1px;}
+  .explore-side{display:flex;flex-direction:column;gap:11px;min-height:0;}
+  .formula-card{padding:13px 15px 12px;}
+  .formula-card .formula{font-size:18px;font-weight:800;letter-spacing:-.01em;margin-top:5px;line-height:1.35;font-variant-numeric:tabular-nums;}
+  .formula-card .formula .a{color:var(--orange);} .formula-card .formula .h{color:var(--blue);} .formula-card .formula .k{color:var(--teal);}
+  .controls-card{padding:13px 15px 12px;display:flex;flex-direction:column;gap:9px;}
+  .slider-row .slider-label{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);font-weight:700;}
+  .slider-row .slider-label b{font-size:15px;font-variant-numeric:tabular-nums;}
+  .slider-row input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;background:#dbe4f2;outline:none;margin:8px 0 0;cursor:pointer;}
+  .slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:5px solid var(--blue);box-shadow:0 3px 9px rgba(37,99,235,.28);cursor:grab;}
+  .slider-row.a input[type=range]::-webkit-slider-thumb{border-color:var(--orange);}
+  .slider-row.h input[type=range]::-webkit-slider-thumb{border-color:var(--blue);}
+  .slider-row.k input[type=range]::-webkit-slider-thumb{border-color:var(--teal);}
+  .preset-row{display:flex;gap:6px;margin-top:2px;flex-wrap:wrap;}
+  .preset-row button{appearance:none;border:1px solid var(--line);background:#fbfaf7;color:var(--ink);font:inherit;font-size:10.5px;font-weight:750;padding:5px 7px;border-radius:8px;cursor:pointer;}
+  .preset-row button:hover{background:#f1ede4;}
+  .readout-card{padding:13px 15px 12px;background:linear-gradient(150deg,#fff 0%,#fff9f2 100%);flex:1;display:flex;flex-direction:column;min-height:0;}
+  .readout-main{font-size:20px;font-weight:850;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums;}
+  .readout-main span{color:var(--orange);}
+  .readout-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;}
+  .readout-cell{padding:8px 9px;border-radius:11px;background:#fff;border:1px solid var(--line);}
+  .readout-cell small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;line-height:1.25;}
+  .readout-cell b{display:block;font-size:13.5px;margin-top:3px;line-height:1.25;}
+  .think-box{margin-top:8px;padding:8px 11px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.3px;line-height:1.45;color:#5a4638;}
+  .think-box summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:7px;font-weight:750;color:var(--ink);}
+  .think-box summary::-webkit-details-marker{display:none;}
+  .think-box summary::after{content:"▸";margin-left:auto;color:var(--orange);font-weight:850;transition:transform .15s;}
+  .think-box[open] summary::after{transform:rotate(90deg);}
+  .think-answer{margin:7px 0 0 0;padding-top:7px;border-top:1px dashed #f4c99f;font-size:11.8px;line-height:1.5;color:#4b5563;}
+  .think-answer b{color:var(--ink);}
+
+  /* practice tables (interactive scored inputs!) */
+  .vf-practice-card{padding:14px 22px 10px;display:flex;flex-direction:column;height:100%;}
+  .vf-practice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px;}
+  .vfp-table{width:100%;border-collapse:collapse;flex:1;}
+  .vfp-table th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:850;padding:8px 8px;border-bottom:2px solid var(--line);}
+  .vfp-table td{padding:7px 8px;border-bottom:1px solid #f0ebe1;vertical-align:middle;}
+  .vfp-table tr:last-child td{border-bottom:none;}
+  .vfp-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-size:12px;font-weight:850;}
+  .vfp-fn{font-size:18px;font-weight:850;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .vfp-btn{appearance:none;border:1px solid var(--line);background:#fbfaf7;color:var(--ink);font:inherit;font-size:11px;font-weight:750;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;}
+  .vfp-btn:hover{background:#eef4ff;}
+  .vfp-btn.check{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .vfp-btn.check:hover{background:#1d4ed8;}
+  .vfp-in{
+    width:54px;height:32px;border:1.5px solid var(--line);border-radius:8px;background:#fff;
+    font:inherit;font-size:14px;font-weight:800;text-align:center;color:var(--ink);padding:2px 5px;
+  }
+  .vfp-in.wide{width:168px;text-align:left;padding:2px 9px;}
+  .vfp-in:focus{outline:none;border-color:var(--blue);}
+  .vfp-sel{
+    height:32px;border:1.5px solid var(--line);border-radius:8px;background:#fff;
+    font:inherit;font-size:13px;font-weight:750;color:var(--ink);padding:2px 8px;
+  }
+  .vfp-row-status{display:inline-block;margin-left:8px;font-size:12px;font-weight:800;}
+  .vfp-row-status.ok{color:var(--teal);}
+  .vfp-row-status.no{color:var(--rose);}
+
+  /* final piece, build the square, a!=1 */
+  .gf-box{padding:12px 15px;border-radius:14px;border:1px solid var(--line);background:#fbfaf7;margin-top:9px;}
+  .gf-box.target{background:#fff7ed;border-color:#fed7aa;}
+  .gf-small{font-size:10.5px;font-weight:850;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;}
+  .gf-eq{margin-top:5px;font-size:21px;font-weight:850;color:var(--ink);letter-spacing:-.015em;}
+  .gf-box.target .gf-eq{color:var(--orange);}
+  .gf-note{margin-top:4px;font-size:12px;color:var(--muted);line-height:1.4;}
+  .gf-arrow{text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin-top:5px;}
+  .why-square-box{margin-top:12px;padding:12px 14px;border-radius:14px;background:#f5f8ff;border:1px solid #dce7ff;}
+  .why-square-box .why-title{font-size:13.5px;font-weight:850;color:var(--blue);}
+  .why-square-box p{margin:7px 0 0;font-size:13px;line-height:1.55;color:#3d4960;}
+  .why-square-box p b{color:var(--ink);}
+  .final-layout{display:grid;grid-template-columns:1fr 1.05fr;gap:18px;height:100%;}
+  .final-card{padding:20px 24px 18px;display:flex;flex-direction:column;min-height:0;background:linear-gradient(155deg,#fff 0%,#f7faff 100%);}
+  .final-card h3{margin:0;font-size:19px;letter-spacing:-.01em;color:var(--ink);}
+  .final-content{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;}
+  .final-goal{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:13px;background:#f5f8ff;border:1px solid #dce7ff;font-size:13px;line-height:1.4;color:#3d4960;}
+  .final-goal .chip{flex:0 0 auto;padding:4px 9px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:10px;font-weight:850;letter-spacing:.08em;}
+  .final-goal b{color:var(--ink);}
+  .final-card .ex-fn{margin-top:4px;font-size:21px;font-weight:850;color:var(--blue);}
+  .final-card .ex-step{margin-top:11px;font-size:17px;}
+  .final-card .why-square-box{margin-top:14px;padding:14px 16px;}
+  .final-card .why-square-box .why-title{font-size:14.5px;}
+  .final-card .why-square-box p{font-size:14px;line-height:1.6;}
+  .why-square-box.teal{background:#eef9f6;border-color:#c5e8e0;}
+  .why-square-box.teal .why-title{color:var(--teal);}
+  .cmp-coef{display:grid;grid-template-columns:112px 1fr 1.15fr 1fr;align-items:center;row-gap:10px;column-gap:6px;padding:14px 16px;border-radius:14px;background:#f5f8ff;border:1px solid #dce7ff;font-size:23px;font-weight:850;color:var(--ink);}
+  .cmp-label{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
+  .cmp-term{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .cmp-term.cmp-x{background:var(--orange-soft);border:1px solid #fed7aa;border-radius:9px;padding:5px 6px;color:#c2410c;}
+  .cmp-steps{margin-top:12px;padding:13px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);}
+  .cmp-step-title{font-size:12.5px;font-weight:800;color:var(--muted);letter-spacing:.02em;}
+  .cmp-eq{font-size:23px;font-weight:850;color:var(--ink);line-height:1.55;margin-top:2px;font-variant-numeric:tabular-nums;}
+  .cmp-eq.hl{color:var(--orange);}
+
+  .vfp3-row td{padding:5px 8px;}
+  .vfp-fn-grid{display:grid;grid-template-columns:60px 38px 78px 56px;align-items:baseline;column-gap:2px;font-size:16.5px;font-weight:850;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .vfp-hint-grid{display:none;grid-template-columns:60px 38px 78px 56px;align-items:baseline;column-gap:2px;margin-top:3px;padding:4px 0 2px;border-top:1px dashed #f3d2b0;color:#b45309;font-size:12.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.25;}
+  .vfp-hint-grid span:first-child{font-size:9px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:#d97706;}
+  .vfp3-row.hint-shown .vfp-hint-grid{display:grid;}
+  .vfp-actions{display:flex;gap:4px;align-items:center;}
+  .vfp-actions .vfp-btn{padding:5px 8px;font-size:10.5px;}
+
+  .factor-layout{display:flex;flex-direction:column;gap:12px;height:100%;}
+  .factor-intro{padding:12px 16px;display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:center;background:linear-gradient(150deg,#fff 0%,#f7faff 100%);flex:0 0 auto;}
+  .fi-badge{display:flex;align-items:center;justify-content:center;text-align:center;min-height:68px;border-radius:13px;background:var(--ink);color:#fff;font-size:10.5px;font-weight:850;letter-spacing:.07em;line-height:1.35;}
+  .fi-main{font-size:16px;font-weight:800;color:var(--ink);line-height:1.4;letter-spacing:-.01em;}
+  .fi-note{margin-top:5px;font-size:12.3px;line-height:1.45;color:var(--muted);}
+  .ex-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;align-content:center;align-items:start;gap:14px 16px;height:100%;}
+  .ex-col{display:flex;flex-direction:column;gap:11px;min-height:0;}
+  .example-card{padding:15px 18px 13px;display:flex;flex-direction:column;min-height:0;}
+  .example-card h3{margin:0;font-size:17px;letter-spacing:-.01em;}
+  .ex-fn{font-size:16px;font-weight:850;margin-top:6px;color:var(--blue);}
+  .ex-step{display:grid;grid-template-columns:1fr;gap:4px;margin-top:9px;font-size:14.5px;line-height:1.5;font-weight:650;color:#3d4960;}
+  .ex-step .line{padding:5px 9px;border-radius:9px;background:#fbfaf7;border:1px solid #f0ebe1;}
+  .ex-step .line.hl{background:#fff7ed;border-color:#fed7aa;color:var(--orange);font-weight:850;}
+  .ex-answer{margin-top:10px;padding:10px 12px;border-radius:13px;background:var(--ink);color:#dbe7f8;font-size:12.5px;line-height:1.5;}
+  .ex-answer b{color:#fdba74;}
+  .ex-warn{margin-top:9px;padding:8px 11px;border-radius:11px;background:var(--rose-soft);color:#7f1d36;font-size:11.8px;line-height:1.45;font-weight:650;}
+
+  /* slide 20 summary */
+  .summary-layout{display:flex;flex-direction:column;justify-content:space-between;gap:14px;height:100%;}
+  .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:0 0 auto;}
+  .takeaway{padding:17px 18px 15px;position:relative;overflow:hidden;min-height:196px;}
+  .takeaway .num{font-size:10.5px;font-weight:850;letter-spacing:.1em;color:var(--blue);}
+  .takeaway:nth-child(2) .num{color:var(--teal);} .takeaway:nth-child(3) .num{color:var(--orange);}
+  .takeaway h3{margin:8px 0 0;font-size:19px;line-height:1.35;letter-spacing:-.02em;}
+  .takeaway p{margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted);}
+  .takeaway p b{color:var(--ink);}
+  .takeaway .corner{position:absolute;right:-18px;bottom:-18px;width:82px;height:82px;border-radius:50%;background:var(--blue-soft);opacity:.7;}
+  .takeaway:nth-child(2) .corner{background:var(--teal-soft);} .takeaway:nth-child(3) .corner{background:var(--orange-soft);}
+  .one-line{padding:13px 18px;border-radius:17px;background:var(--ink);color:#dbe7f8;display:flex;align-items:center;gap:13px;font-size:15px;font-weight:700;}
+  .one-line .chip{flex:0 0 auto;padding:4px 10px;border-radius:999px;background:rgba(253,186,116,.16);color:#fdba74;font-size:10.5px;font-weight:850;letter-spacing:.08em;}
+  .one-line b{color:#fdba74;}
+  .exitticket{padding:16px 20px;border-radius:17px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(20,33,61,.05);flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;}
+  .exitticket .et-title{font-size:11px;font-weight:850;letter-spacing:.1em;color:var(--orange);text-transform:uppercase;}
+  .exitticket p{margin:6px 0 0;font-size:15px;line-height:1.5;font-weight:700;color:var(--ink);}
+  .exitticket small{display:block;margin-top:5px;font-size:12px;color:var(--muted);line-height:1.45;}
+
+  @media (prefers-reduced-motion:reduce){.slide{transition:none;}#progressBar{transition:none;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress-track"><div id="progressBar"></div></div>
+  <div class="stage-wrap">
+    <div id="stage">
+
+      <!-- 1 TITLE -->
+      <section class="slide title-slide active" aria-label="封面">
+        <div class="title-top">
+          <span class="chapter-chip">F4 · Chapter 4</span>
+          <span>Functions and Graphs · Quadratic Functions</span>
+        </div>
+        <div class="title-main">
+          <div class="eyebrow">Input → Output · Vertex · Completing the Square</div>
+          <h1>由 Vertex 出發：<br>看懂 <span>Completing the Square</span></h1>
+          <p class="title-sub">Quadratic functions：最大、最小的 output，以及它們在哪個 input 發生。</p>
+          <div class="title-tags">
+            <span>Input → Output</span><span>互動 a / h / k</span><span>課堂互動計分（100 分）</span>
+          </div>
+        </div>
+        <div class="title-foot">← → 轉頁<span>·</span>F 全屏<span>·</span>互動探索 + 測驗 + 配對 + 練習全自動記錄成績</div>
+        <svg class="title-art" viewBox="0 0 430 340" fill="none" aria-hidden="true">
+          <g opacity=".32" stroke="#fff" stroke-width="1">
+            <path d="M20 290H410M20 230H410M20 170H410M20 110H410M20 50H410"/>
+            <path d="M20 290V30M85 290V30M150 290V30M215 290V30M280 290V30M345 290V30M410 290V30"/>
+          </g>
+          <path d="M232 285 V32" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="5 6" opacity=".6"/>
+          <path d="M48 34 C100 120 150 252 232 256 C310 252 348 92 390 34" stroke="url(#gradTitle)" stroke-width="6" stroke-linecap="round"/>
+          <defs><linearGradient id="gradTitle" x1="48" y1="34" x2="390" y2="256" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>
+          <circle cx="232" cy="256" r="10" fill="#fdba74" stroke="#0c1730" stroke-width="3"/>
+          <text x="247" y="272" fill="#fff" font-size="15" font-weight="800" font-family="Avenir Next, PingFang HK, sans-serif">(h, k)</text>
+          <text x="34" y="324" fill="#9fb3d1" font-size="12.5" font-weight="700" font-family="Avenir Next, PingFang HK, sans-serif">input x → output f(x)</text>
+        </svg>
+      </section>
+
+      <!-- 2 INPUT OUTPUT -->
+      <section class="slide" aria-label="Function 是 input-output machine">
+        <div class="slide-head">
+          <div class="eyebrow">01 · Start with input and output (+2 分)</div>
+          <h2>Function 是一部 input-output machine</h2>
+          <p class="sub">Input 是我們放入的 x；output 是 function 計算出來的 f(x)。</p>
+        </div>
+        <div class="slide-body io-layout">
+          <div class="io-left">
+            <div class="card machine-card">
+              <div class="machine-row">
+                <div class="io-box input"><small>Input</small>x</div>
+                <div class="arrow">→</div>
+                <div class="io-box fn">f(x) = x² − 6x + 13</div>
+                <div class="arrow">→</div>
+                <div class="io-box output"><small>Output</small>f(x)</div>
+              </div>
+            </div>
+            <div class="card io-table-card">
+              <table class="io-table" aria-label="f(x) input output table">
+                <thead><tr><th>Input x</th><th data-io-col="1">1</th><th data-io-col="2">2</th><th data-io-col="3">3</th><th data-io-col="4">4</th><th data-io-col="5">5</th></tr></thead>
+                <tbody><tr><td style="font-weight:800;">Output f(x)</td><td data-io-col="1">8</td><td data-io-col="2">5</td><td data-io-col="3">4</td><td data-io-col="4">5</td><td data-io-col="5">8</td></tr></tbody>
+              </table>
+            </div>
+            <div class="io-question">
+              <div class="q-label">Question</div>
+              <div class="q-text">Minimum value of output = <b>?</b></div>
+            </div>
+          </div>
+          <div class="card io-chart-card">
+            <div class="chart-caption"><i class="swatch-line"></i> Graph of f(x) = x² − 6x + 13</div>
+            <canvas id="ioChart" aria-label="Animated input-output beam on the graph of f(x)=x^2-6x+13"></canvas>
+            <div class="io-controls">
+              <button id="ioPlayBtn" type="button">▶ 播放</button>
+              <div class="io-chip-row" aria-label="choose an input">
+                <button class="io-chip active" type="button" data-io-input="1">1</button>
+                <button class="io-chip" type="button" data-io-input="2">2</button>
+                <button class="io-chip" type="button" data-io-input="3">3</button>
+                <button class="io-chip" type="button" data-io-input="4">4</button>
+                <button class="io-chip" type="button" data-io-input="5">5</button>
+              </div>
+              <span id="ioStatus">input 3 → output 4</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 WHY a DECIDES THE OPENING: typography zoom -->
+      <section class="slide" aria-label="為甚麼 a 的正負決定 opening">
+        <div class="slide-head">
+          <div class="eyebrow">02 · Why does a decide the opening? (+2 分)</div>
+          <h2>當 |x| 很大：誰主宰 f(x)？</h2>
+          <div class="general-form-bar" aria-label="General form of the quadratic function">
+            <span class="gf-label">General form</span>
+            <span>f(x) =</span>
+            <input id="typeCoefA" type="number" step="0.5" value="1" aria-label="a">
+            <span>x²</span>
+            <span class="gf-op">+</span>
+            <input id="typeCoefB" type="number" step="1" value="-5" aria-label="b">
+            <span>x</span>
+            <span class="gf-op">+</span>
+            <input id="typeCoefC" type="number" step="1" value="-20" aria-label="c">
+          </div>
+        </div>
+        <div class="slide-body type-layout">
+          <div class="card type-stage">
+            <div class="type-stage-head">
+              <span class="dot blue"></span>
+              <span>字體大小 = term 的 magnitude（相對大小）</span>
+            </div>
+            <div class="type-expression" aria-live="polite">
+              <span class="type-prefix">f(x) =</span>
+              <span class="type-chunk" id="typeQuadChunk">x²</span>
+              <span class="type-chunk" id="typeLinChunk">−5x − 20</span>
+            </div>
+            <div class="type-readout">
+              <span class="type-pill" id="typePillQ">ax² = 100</span>
+              <span class="type-pill orange" id="typePillL">bx + c = −70</span>
+              <span class="type-note" id="typeNote"></span>
+            </div>
+          </div>
+          <aside class="type-side">
+            <div class="card bar-control">
+              <div class="eyebrow">Control x</div>
+              <div class="x-big">x = <span id="typeXVal">10</span></div>
+              <input id="typeXSlider" type="range" min="-1000" max="1000" step="1" value="250" aria-label="x value, negative or positive">
+              <div class="x-ticks" id="typeXTicks"><span>−10000</span><span>−1000</span><span>−100</span><span>−10</span><span>0</span><span>10</span><span>100</span><span>1000</span><span>10000</span></div>
+              <div class="type-range-row">
+                <span class="rl">x-range</span>
+                <button class="type-range-btn" type="button" data-range="10">±10</button>
+                <button class="type-range-btn" type="button" data-range="100">±100</button>
+                <button class="type-range-btn" type="button" data-range="1000">±1000</button>
+                <button class="type-range-btn active" type="button" data-range="10000">±10000</button>
+              </div>
+              <div class="type-presets">
+                <button type="button" data-xpos="-1000">−10000</button>
+                <button type="button" data-xpos="-500">−100</button>
+                <button type="button" data-xpos="0">0</button>
+                <button type="button" data-xpos="500">100</button>
+                <button type="button" data-xpos="1000">10000</button>
+              </div>
+            </div>
+            <div class="card type-conclusion">
+              <div class="eyebrow">Conclusion</div>
+              <h3>x² 永遠 ≥ 0，所以 ax² 的正負由 a 決定。</h3>
+              <p>當 |x| 很大，ax² 的 magnitude 遠大於 bx + c，所以：</p>
+              <div class="type-sign-rows">
+                <div class="type-sign up"><span>a &gt; 0：ax² → +∞</span><span class="big">opens upward ↑</span></div>
+                <div class="type-sign down"><span>a &lt; 0：ax² → −∞</span><span class="big">opens downward ↓</span></div>
+              </div>
+              <p style="margin-top:auto;">Opening 是兩端的行為，不是每一個 output 的正負。</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 4 QUICK CHECK 1: one question at a time (5 x 3 = 15 pts) -->
+      <section class="slide" aria-label="Quick check upward or downward">
+        <div class="slide-head">
+          <div class="eyebrow">03 · Quick check · 計分測驗（5 題共 15 分）</div>
+          <h2>Open upward or downward?</h2>
+          <p class="sub">看 f(x) 的 leading coefficient a，判斷對應 graph 的 opening direction（每題作答自動記錄）。</p>
+        </div>
+        <div class="slide-body quiz-page">
+          <div class="card quiz-stage">
+            <div class="quiz-top">
+              <span class="counter" id="quizCounter">Question 1 / 5</span>
+              <div class="quiz-dots" id="quizDots"></div>
+              <button class="quiz-new" id="quizNew" type="button">↻ New set</button>
+            </div>
+            <div class="quiz-play" id="quizPlay">
+              <div class="quiz-label">Consider the quadratic function</div>
+              <div class="quiz-fn-big" id="quizFn">f(x) = ...</div>
+              <div class="quiz-choices">
+                <button class="quiz-choice up" id="quizUp" type="button">
+                  <svg class="choice-graph" viewBox="0 0 100 54" aria-hidden="true">
+                    <line x1="8" y1="44" x2="92" y2="44" stroke="currentColor" stroke-opacity=".22" stroke-width="1.4" stroke-dasharray="3 4"/>
+                    <path d="M12 6 C30 58 70 58 88 6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="50" cy="43" r="4" fill="currentColor" stroke="#fff" stroke-width="1.8"/>
+                  </svg>
+                  <span class="choice-text">↑ Upward</span>
+                </button>
+                <button class="quiz-choice down" id="quizDown" type="button">
+                  <svg class="choice-graph" viewBox="0 0 100 54" aria-hidden="true">
+                    <line x1="8" y1="10" x2="92" y2="10" stroke="currentColor" stroke-opacity=".22" stroke-width="1.4" stroke-dasharray="3 4"/>
+                    <path d="M12 48 C30 -4 70 -4 88 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="50" cy="11" r="4" fill="currentColor" stroke="#fff" stroke-width="1.8"/>
+                  </svg>
+                  <span class="choice-text">↓ Downward</span>
+                </button>
+              </div>
+              <div class="quiz-feedback" id="quizFeedback"></div>
+              <button class="quiz-next hidden" id="quizNext" type="button">Next problem →</button>
+            </div>
+            <div class="quiz-done hidden" id="quizDone">
+              <div class="done-title">Quiz complete</div>
+              <div class="big-score" id="quizFinalScore">0 / 5</div>
+              <p id="quizDoneMsg">Well done!</p>
+              <small id="quizDoneSub">已記錄到課堂成績表，你亦可再抽一組新題目練習。</small>
+              <button class="quiz-next" id="quizAgain" type="button">↻ Try another 5</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 COMPARE UPWARD VS DOWNWARD -->
+      <section class="slide" aria-label="Compare upward and downward, minimum and maximum output">
+        <div class="slide-head">
+          <div class="eyebrow">04 · Compare upward vs downward</div>
+          <h2>Turning point (vertex)：open upward vs open downward</h2>
+          <p class="sub">頂點 vertex 是 graph 的 turning point；觀察左右兩幅 graph 的最高／最低點，回答 minimum / maximum output。</p>
+        </div>
+        <div class="slide-body compare-page">
+          <div class="compare-grid">
+            <div class="card compare-card2 up">
+              <div class="compare-head">
+                <h3>LHS：a &gt; 0 · opens upward</h3>
+                <span class="tag">Vertex = Minimum point</span>
+              </div>
+              <canvas id="turnUpChart" aria-label="Upward parabola with vertex at input 2, output 1"></canvas>
+              <div class="compare-q">Minimum output = <b>?</b>　at input x = <b>?</b></div>
+            </div>
+            <div class="card compare-card2 down">
+              <div class="compare-head">
+                <h3>RHS：a &lt; 0 · opens downward</h3>
+                <span class="tag orange">Vertex = Maximum point</span>
+              </div>
+              <canvas id="turnDownChart" aria-label="Downward parabola with vertex at input 2, output 5"></canvas>
+              <div class="compare-q">Maximum output = <b>?</b>　at input x = <b>?</b></div>
+            </div>
+          </div>
+          <details class="method-box">
+            <summary><span class="think-tag">ASK</span><span>How do we find the minimum / maximum output from a graph? Which point should we look at?</span></summary>
+            <div class="method-answer">
+              Look at the <b>turning point</b>, called the <b>vertex</b>：<br>
+              • Opens upward → vertex is the lowest point → its output is the <b>minimum output k</b>, occurring at input x = h.<br>
+              • Opens downward → vertex is the highest point → its output is the <b>maximum output k</b>, occurring at input x = h.<br>
+              • LHS: minimum output = <b>1</b> at input x = <b>2</b>.　RHS: maximum output = <b>5</b> at input x = <b>2</b>.
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- 6 MAXIMUM OR MINIMUM POINT (5 x 3 = 15 pts) -->
+      <section class="slide" aria-label="Given general form and vertex, identify maximum or minimum point">
+        <div class="slide-head">
+          <div class="eyebrow">05 · Maximum or minimum point? · 計分測驗（5 題共 15 分）</div>
+          <h2>Given f(x) and its vertex：Maximum or minimum point?</h2>
+          <p class="sub">先看 general form 的 leading coefficient a；判斷 maximum / minimum point 後，再填 max f(x) / min f(x) 和對應的 x。</p>
+        </div>
+        <div class="slide-body quiz-page">
+          <div class="card quiz-stage">
+            <div class="quiz-top">
+              <span class="counter" id="q6Counter">Question 1 / 5</span>
+              <div class="quiz-dots" id="q6Dots"></div>
+              <button class="quiz-new" id="q6New" type="button">↻ New set</button>
+            </div>
+            <div class="quiz-play" id="q6Play">
+              <div class="quiz-label">Consider the quadratic function</div>
+              <div class="quiz-fn-big" id="q6Fn">f(x) = ...</div>
+              <div class="q6-vertexline">Vertex = <b id="q6Vertex">(?, ?)</b></div>
+              <div class="quiz-choices" id="q6Choices">
+                <button class="quiz-choice down q6-choice" id="q6Max" type="button"><span class="choice-text">Maximum point</span></button>
+                <button class="quiz-choice up q6-choice" id="q6Min" type="button"><span class="choice-text">Minimum point</span></button>
+              </div>
+              <div class="q6-graph-panel hidden" id="q6GraphPanel">
+                <div class="q6-graph-head"><span class="dot orange"></span><span><b>Graph of f(x)</b>：light beam shows input h → output k at the vertex</span></div>
+                <canvas id="q6Graph" aria-label="Graph of the current quadratic function with a light beam from input h to the curve, then to output k"></canvas>
+              </div>
+              <div class="q6-fill hidden" id="q6Fill">
+                <span id="q6FillLabel">max f(x) =</span>
+                <input id="q6MaxVal" type="number" step="0.5" aria-label="extreme output value">
+                <span>when x =</span>
+                <input id="q6XVal" type="number" step="0.5" aria-label="input x">
+                <button id="q6Check" type="button">Check</button>
+              </div>
+              <div class="quiz-feedback" id="q6Feedback"></div>
+              <button class="quiz-next hidden" id="q6Next" type="button">Next problem →</button>
+            </div>
+            <div class="quiz-done hidden" id="q6Done">
+              <div class="done-title">Quiz complete</div>
+              <div class="big-score" id="q6FinalScore">0 / 5</div>
+              <p id="q6DoneMsg">Well done!</p>
+              <small id="q6DoneSub">已記錄到課堂成績表，你亦可再抽一組新題目練習。</small>
+              <button class="quiz-next" id="q6Again" type="button">↻ Try another 5</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 ALGEBRA ONLY: range and vertex of f(x)=x^2+5 (+2 pts) -->
+      <section class="slide" aria-label="Algebraic range of f(x)=x squared plus 5">
+        <div class="slide-head">
+          <div class="eyebrow">06 · Worked example: f(x) = x² + 5 (+2 分)</div>
+          <h2>找 f(x) = x² + 5 的 vertex</h2>
+          <p class="sub">在沒有 graph 的情況下，先用不等式推出 f(x) 的 range，再拖動 x 找到最小值。</p>
+        </div>
+        <div class="slide-body algebra-layout">
+          <div class="card algebra-card">
+            <div class="eyebrow">Algebra first</div>
+            <div class="algebra-fn">f(x) = x² + 5</div>
+            <div class="algebra-step">x² ≥ 0</div>
+            <div class="algebra-step">⇒ x² + 5 ≥ 5</div>
+            <div class="algebra-step">⇒ f(x) ≥ 5</div>
+            <div class="algebra-min">⇒ min f(x) = 5</div>
+            <div class="algebra-note">這個 5 就是 vertex 的 <b>y-coordinate</b>。</div>
+            <div class="focus-calc" id="focusCalc">
+              <div class="fc-top">
+                <span class="fc-label">Check by substitution</span>
+                <span class="fc-x">x = <span id="focusXVal">1</span></span>
+              </div>
+              <div class="focus-calc-line" id="focusCalcLine"><span class="fc-fix">f(</span><span class="fc-slot" id="fcX1">1</span><span class="fc-fix">) = (</span><span class="fc-slot" id="fcX2">1</span><span class="fc-fix">)² + 5 = </span><span class="fc-slot fc-out" id="fcY">6</span></div>
+              <input id="focusXSlider" type="range" min="-3" max="3" step="0.1" value="1" aria-label="input x">
+              <div class="fc-ticks"><span>−3</span><span>−2</span><span>−1</span><span>0</span><span>1</span><span>2</span><span>3</span></div>
+            </div>
+          </div>
+          <aside class="algebra-side">
+            <div class="card ineq-card" style="flex:1;justify-content:center;">
+              <div class="eyebrow">Think — no graph yet</div>
+              <div class="algebra-q">x 等於多少，<br>f(x) 才等於 5？</div>
+              <p class="focus-hint">拖動左側 x 滑桿找出 minimum 即可獲得 2 分。<br>下一頁用 graph 驗證。</p>
+              <div class="vertex-reveal" id="focusVertexReveal">Vertex = (0, 5)</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 8 GRAPH: f(x)=x^2+5 -->
+      <section class="slide" aria-label="Graph of f(x)=x squared plus 5">
+        <div class="slide-head">
+          <div class="eyebrow">07 · Connect algebra to geometry</div>
+          <h2>用 graph 驗證：vertex = (0, 5)</h2>
+          <p class="sub">把上一頁的代數結果放回 graph：minimum output 5 對應最低點的 output，x = 0 對應 vertex 的 input。</p>
+        </div>
+        <div class="slide-body explore-layout">
+          <div class="card explore-chart">
+            <div class="chart-caption"><i class="swatch-line"></i> Graph of f(x) = x² + 5</div>
+            <canvas id="focusChart" aria-label="Graph of f(x)=x squared plus 5, with vertex at input 0, output 5"></canvas>
+          </div>
+          <aside class="explore-side">
+            <div class="card formula-card">
+              <div class="eyebrow">Function</div>
+              <div class="formula" style="font-size:23px;">f(x) = x² + 5</div>
+            </div>
+            <div class="card ineq-card">
+              <div class="eyebrow">Range of f(x)</div>
+              <div class="ineq-line">x² ≥ 0</div>
+              <div class="ineq-line">⇒ x² + 5 ≥ 5</div>
+              <div class="ineq-line">⇒ f(x) ≥ 5</div>
+              <div class="ineq-line hl" style="margin-top:7px;">min f(x) = 5</div>
+              <div class="ineq-note">This minimum value 5 is the y-coordinate of the vertex.</div>
+            </div>
+            <div class="card ineq-card" style="flex:0 0 auto;">
+              <div class="eyebrow">Algebra ↔ Geometry</div>
+              <div class="ineq-line" style="font-size:13.5px;line-height:1.55;">f(x) = 5 ⇒ x² + 5 = 5 ⇒ x² = 0 ⇒ x = 0</div>
+              <div class="ineq-line hl" style="margin-top:6px;">vertex = (0, 5)</div>
+              <div class="ineq-note">Minimum output 5 occurs at input x = 0；graph 的最低點就是 vertex。</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 9 ALGEBRA ONLY: f(x)=(x+2)^2-4 (+2 pts) -->
+      <section class="slide" aria-label="Algebraic range and vertex of f(x)=(x+2) squared minus 4">
+        <div class="slide-head">
+          <div class="eyebrow">08 · Worked example: f(x) = (x + 2)² − 4 (+2 分)</div>
+          <h2>找 f(x) = (x + 2)² − 4 的 vertex</h2>
+          <p class="sub">在沒有 graph 的情況下，先用不等式推出 f(x) 的 range，再拖動 x 找到最小值。</p>
+        </div>
+        <div class="slide-body algebra-layout">
+          <div class="card algebra-card">
+            <div class="eyebrow">Algebra first</div>
+            <div class="algebra-fn">f(x) = (x + 2)² − 4</div>
+            <div class="algebra-step">(x + 2)² ≥ 0</div>
+            <div class="algebra-step">⇒ (x + 2)² − 4 ≥ −4</div>
+            <div class="algebra-step">⇒ f(x) ≥ −4</div>
+            <div class="algebra-min">⇒ min f(x) = −4</div>
+            <div class="algebra-note">這個 −4 就是 vertex 的 <b>y-coordinate</b>。</div>
+            <div class="focus-calc" id="fx2Calc">
+              <div class="fc-top">
+                <span class="fc-label">Check by substitution</span>
+                <span class="fc-x">x = <span id="fx2XVal">1</span></span>
+              </div>
+              <div class="focus-calc-line" id="fx2CalcLine"><span class="fc-fix">f(</span><span class="fc-slot" id="fx2X1">1</span><span class="fc-fix">) = (</span><span class="fc-slot" id="fx2X2">1</span><span class="fc-fix"> + 2)² − 4 = </span><span class="fc-slot fc-out" id="fx2Y">5</span></div>
+              <input id="fx2XSlider" type="range" min="-5" max="1" step="0.1" value="1" aria-label="input x">
+              <div class="fc-ticks"><span>−5</span><span>−4</span><span>−3</span><span>−2</span><span>−1</span><span>0</span><span>1</span></div>
+            </div>
+          </div>
+          <aside class="algebra-side">
+            <div class="card ineq-card" style="flex:1;justify-content:center;">
+              <div class="eyebrow">Think — no graph yet</div>
+              <div class="algebra-q">x 等於多少，<br>f(x) 才等於 −4？</div>
+              <p class="focus-hint">拖動左側 x 滑桿找出 minimum 即可獲得 2 分。<br>之後再用 graph 驗證。</p>
+              <div class="vertex-reveal" id="fx2VertexReveal">Vertex = (−2, −4)</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 10 GRAPH: f(x)=(x+2)^2-4 -->
+      <section class="slide" aria-label="Graph of f(x)=(x+2) squared minus 4">
+        <div class="slide-head">
+          <div class="eyebrow">09 · Connect algebra to geometry</div>
+          <h2>用 graph 驗證：vertex = (−2, −4)</h2>
+          <p class="sub">把上一頁的代數結果放回 graph：minimum output −4 對應最低點的 output，x = −2 對應 vertex 的 input。</p>
+        </div>
+        <div class="slide-body explore-layout">
+          <div class="card explore-chart">
+            <div class="chart-caption"><i class="swatch-line"></i> Graph of f(x) = (x + 2)² − 4</div>
+            <canvas id="focusChart2" aria-label="Graph of f(x)=(x+2) squared minus 4, with vertex at input minus 2, output minus 4"></canvas>
+          </div>
+          <aside class="explore-side">
+            <div class="card formula-card">
+              <div class="eyebrow">Function</div>
+              <div class="formula" style="font-size:21px;">f(x) = (x + 2)² − 4</div>
+            </div>
+            <div class="card ineq-card">
+              <div class="eyebrow">Range of f(x)</div>
+              <div class="ineq-line">(x + 2)² ≥ 0</div>
+              <div class="ineq-line">⇒ (x + 2)² − 4 ≥ −4</div>
+              <div class="ineq-line">⇒ f(x) ≥ −4</div>
+              <div class="ineq-line hl" style="margin-top:7px;">min f(x) = −4</div>
+              <div class="ineq-note">This minimum value −4 is the y-coordinate of the vertex.</div>
+            </div>
+            <div class="card ineq-card" style="flex:0 0 auto;">
+              <div class="eyebrow">Algebra ↔ Geometry</div>
+              <div class="ineq-line" style="font-size:13px;line-height:1.55;">f(x) = −4 ⇒ (x + 2)² − 4 = −4 ⇒ (x + 2)² = 0 ⇒ x + 2 = 0 ⇒ x = −2</div>
+              <div class="ineq-line hl" style="margin-top:6px;">vertex = (−2, −4)</div>
+              <div class="ineq-note">Minimum output −4 occurs at input x = −2；graph 的最低點就是 vertex。</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 11 ALGEBRA ONLY: f(x)=-(x+2)^2-4 (+2 pts) -->
+      <section class="slide" aria-label="Algebraic range and vertex of f(x)=-(x+2) squared minus 4">
+        <div class="slide-head">
+          <div class="eyebrow">10 · Worked example: f(x) = −(x + 2)² − 4 (+2 分)</div>
+          <h2>找 f(x) = −(x + 2)² − 4 的 vertex</h2>
+          <p class="sub">在沒有 graph 的情況下，先用不等式推出 f(x) 的 range，再拖動 x 找到最大值。</p>
+        </div>
+        <div class="slide-body algebra-layout">
+          <div class="card algebra-card">
+            <div class="eyebrow">Algebra first</div>
+            <div class="algebra-fn">f(x) = −(x + 2)² − 4</div>
+            <div class="algebra-step">(x + 2)² ≥ 0</div>
+            <div class="algebra-step">⇒ −(x + 2)² ≤ 0</div>
+            <div class="algebra-step">⇒ −(x + 2)² − 4 ≤ −4</div>
+            <div class="algebra-step">⇒ f(x) ≤ −4</div>
+            <div class="algebra-min" style="margin-top:10px;">⇒ max f(x) = −4</div>
+            <div class="algebra-note">這個 −4 就是 vertex 的 <b>y-coordinate</b>。</div>
+            <div class="focus-calc" id="fx3Calc">
+              <div class="fc-top">
+                <span class="fc-label">Check by substitution</span>
+                <span class="fc-x">x = <span id="fx3XVal">1</span></span>
+              </div>
+              <div class="focus-calc-line" id="fx3CalcLine"><span class="fc-fix">f(</span><span class="fc-slot" id="fx3X1">1</span><span class="fc-fix">) = −(</span><span class="fc-slot" id="fx3X2">1</span><span class="fc-fix"> + 2)² − 4 = </span><span class="fc-slot fc-out" id="fx3Y">−13</span></div>
+              <input id="fx3XSlider" type="range" min="-5" max="1" step="0.1" value="1" aria-label="input x">
+              <div class="fc-ticks"><span>−5</span><span>−4</span><span>−3</span><span>−2</span><span>−1</span><span>0</span><span>1</span></div>
+            </div>
+          </div>
+          <aside class="algebra-side">
+            <div class="card ineq-card" style="flex:1;justify-content:center;">
+              <div class="eyebrow">Think — no graph yet</div>
+              <div class="algebra-q">x 等於多少，<br>f(x) 才等於 −4？</div>
+              <p class="focus-hint">拖動左側 x 滑桿找出 maximum 即可獲得 2 分。<br>之後再用 graph 驗證。</p>
+              <div class="vertex-reveal" id="fx3VertexReveal">Vertex = (−2, −4)</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 12 GRAPH: f(x)=-(x+2)^2-4 -->
+      <section class="slide" aria-label="Graph of f(x)=-(x+2) squared minus 4">
+        <div class="slide-head">
+          <div class="eyebrow">11 · Connect algebra to geometry</div>
+          <h2>用 graph 驗證：vertex = (−2, −4)</h2>
+          <p class="sub">把上一頁的代數結果放回 graph：maximum output −4 對應最高點的 output，x = −2 對應 vertex 的 input。</p>
+        </div>
+        <div class="slide-body explore-layout">
+          <div class="card explore-chart">
+            <div class="chart-caption"><i class="swatch-line" style="border-color:var(--orange);"></i> Graph of f(x) = −(x + 2)² − 4</div>
+            <canvas id="focusChart3" aria-label="Graph of f(x)=-(x+2) squared minus 4, with vertex at input minus 2, output minus 4"></canvas>
+          </div>
+          <aside class="explore-side">
+            <div class="card formula-card">
+              <div class="eyebrow">Function</div>
+              <div class="formula" style="font-size:21px;">f(x) = −(x + 2)² − 4</div>
+            </div>
+            <div class="card ineq-card">
+              <div class="eyebrow">Range of f(x)</div>
+              <div class="ineq-line">(x + 2)² ≥ 0</div>
+              <div class="ineq-line">⇒ −(x + 2)² ≤ 0</div>
+              <div class="ineq-line">⇒ −(x + 2)² − 4 ≤ −4</div>
+              <div class="ineq-line">⇒ f(x) ≤ −4</div>
+              <div class="ineq-line hl" style="margin-top:7px;">max f(x) = −4</div>
+              <div class="ineq-note">This maximum value −4 is the y-coordinate of the vertex.</div>
+            </div>
+            <div class="card ineq-card" style="flex:0 0 auto;">
+              <div class="eyebrow">Algebra ↔ Geometry</div>
+              <div class="ineq-line" style="font-size:12.5px;line-height:1.55;">f(x) = −4 ⇒ −(x + 2)² − 4 = −4 ⇒ (x + 2)² = 0 ⇒ x = −2</div>
+              <div class="ineq-line hl" style="margin-top:6px;">vertex = (−2, −4)</div>
+              <div class="ineq-note">Maximum output −4 occurs at input x = −2；graph 的最高點就是 vertex。</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 13 SUMMARY: three cases -> vertex form (+12 pts) -->
+      <section class="slide" aria-label="Summary three cases and vertex form">
+        <div class="slide-head">
+          <div class="eyebrow">12 · Summary: can you see the vertex form? (+12 分)</div>
+          <h2>由三個 cases，自己講出 vertex form</h2>
+          <p class="sub">觀察表格中 function 的 vertex form 和對應的 vertex，將 a、h、k 拖放到正確空格（全部配對正確即得 12 分）。</p>
+        </div>
+        <div class="slide-body vf-summary-layout">
+          <div class="card vf-table-card">
+            <table class="vf-table" aria-label="Compare vertex form and vertex">
+              <thead>
+                <tr><th>Case</th><th>Function</th><th>Match to a(x − h)² + k</th><th>a</th><th>h</th><th>k</th><th>Vertex</th></tr>
+              </thead>
+              <tbody>
+                <tr class="up">
+                  <td>1</td>
+                  <td class="fn">f(x) = x² + 5</td>
+                  <td class="match">1(x − 0)² + 5</td>
+                  <td class="num">1</td>
+                  <td class="num">0</td>
+                  <td class="num">5</td>
+                  <td class="vert">(0, 5)</td>
+                </tr>
+                <tr class="up">
+                  <td>2</td>
+                  <td class="fn">f(x) = (x + 2)² − 4</td>
+                  <td class="match">1(x − (−2))² + (−4)</td>
+                  <td class="num">1</td>
+                  <td class="num hot">−2</td>
+                  <td class="num">−4</td>
+                  <td class="vert">(−2, −4)</td>
+                </tr>
+                <tr class="down">
+                  <td>3</td>
+                  <td class="fn">f(x) = −(x + 2)² − 4</td>
+                  <td class="match">−1(x − (−2))² + (−4)</td>
+                  <td class="num">−1</td>
+                  <td class="num hot">−2</td>
+                  <td class="num">−4</td>
+                  <td class="vert">(−2, −4)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card pattern-card">
+            <div class="pattern-left">
+              <div class="eyebrow">Vertex form</div>
+              <div class="vf-big">f(x) = a(x − h)² + k</div>
+            </div>
+            <div class="pattern-right">
+              <div class="eyebrow">Your turn — match the tokens (+12 分)</div>
+              <div class="match-area" id="matchArea">
+                <div class="match-row">
+                  <span class="match-text">vertex = (</span>
+                  <span class="match-slot" data-slot="x" data-answer="h" aria-label="vertex x-coordinate"></span>
+                  <span class="match-text">,</span>
+                  <span class="match-slot" data-slot="y" data-answer="k" aria-label="vertex y-coordinate"></span>
+                  <span class="match-text">)</span>
+                </div>
+                <div class="match-row">
+                  <span class="match-slot" data-slot="decider" data-answer="a" aria-label="what decides maximum or minimum"></span>
+                  <span class="match-text">的正負決定 vertex 是 maximum 還是 minimum。</span>
+                </div>
+                <div class="match-bank" id="matchBank">
+                  <div class="match-token" draggable="true" data-token="a">a</div>
+                  <div class="match-token" draggable="true" data-token="h">h</div>
+                  <div class="match-token" draggable="true" data-token="k">k</div>
+                  <button class="match-reset" id="matchReset" type="button">↻ Reset</button>
+                  <span class="match-feedback" id="matchFeedback"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 14 EXPLORER (+2 pts) -->
+      <section class="slide" aria-label="互動探索 a h k">
+        <div class="slide-head">
+          <div class="eyebrow">13 · Explore a, h and k (+2 分)</div>
+          <h2>拖動 a、h、k：vertex 如何移動？</h2>
+        </div>
+        <div class="slide-body explore-page">
+          <div class="explore-layout">
+          <div class="card explore-chart">
+            <div class="chart-caption"><i class="swatch-line"></i> Graph of f(x) = a(x − h)² + k</div>
+            <canvas id="exploreChart" aria-label="Interactive quadratic graph with sliders a, h and k"></canvas>
+            <details class="think-box">
+              <summary><span class="think-tag">THINK</span><span>當 graph opens upward（a &gt; 0），function output 有 maximum value 嗎？有 minimum value 嗎？</span></summary>
+              <div class="think-answer"><b>沒有 maximum output</b>：當 x → ±∞，output → +∞，所以 output 可以無限大。<br><b>有 minimum output</b>：在 vertex (h, k)，minimum output 是 k，發生在 input x = h。</div>
+            </details>
+          </div>
+          <aside class="explore-side">
+            <div class="card formula-card">
+              <div class="eyebrow">Current function</div>
+              <div class="formula" id="exploreFormula">f(x) = <span class="a">1</span>(x − <span class="h">0</span>)² + <span class="k">0</span></div>
+            </div>
+            <div class="card controls-card">
+              <div class="slider-row a">
+                <div class="slider-label"><span>a · opening &amp; stretch</span><b id="aVal">1</b></div>
+                <input id="aSlider" type="range" min="-2" max="2" step="0.1" value="1" aria-label="a">
+              </div>
+              <div class="slider-row h">
+                <div class="slider-label"><span>h · horizontal shift</span><b id="hVal">0</b></div>
+                <input id="hSlider" type="range" min="-4" max="4" step="0.1" value="0" aria-label="h">
+              </div>
+              <div class="slider-row k">
+                <div class="slider-label"><span>k · vertical shift</span><b id="kVal">0</b></div>
+                <input id="kSlider" type="range" min="-4" max="4" step="0.1" value="0" aria-label="k">
+              </div>
+              <div class="preset-row">
+                <button type="button" data-preset="1,3,4">Up: (x−3)²+4</button>
+                <button type="button" data-preset="-1,1,5">∩: −(x−1)²+5</button>
+                <button type="button" data-preset="2,-2,-3">2(x+2)²−3</button>
+              </div>
+            </div>
+            <div class="card readout-card">
+              <div class="eyebrow">Read it from the form</div>
+              <div class="readout-main">Vertex = (<span id="vxVal">0</span>, <span id="vkVal">0</span>)</div>
+              <div class="readout-grid">
+                <div class="readout-cell"><small>Opening</small><b id="openVal">Upward</b></div>
+                <div class="readout-cell"><small>Output extremum</small><b id="extVal">Minimum output = 0</b></div>
+                <div class="readout-cell"><small>Occurs at input</small><b id="atVal">x = 0</b></div>
+                <div class="readout-cell"><small>Other extremum?</small><b id="otherVal">No maximum</b></div>
+              </div>
+            </div>
+          </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 15 PRACTICE 1: read vertex form (5 x 3 = 15 pts) -->
+      <section class="slide" aria-label="Practice reading vertex form">
+        <div class="slide-head">
+          <div class="eyebrow">14 · Practice: read the vertex form · 計分練習（5 題共 15 分）</div>
+          <h2>5 題練習：寫出 vertex，並判斷 maximum / minimum point</h2>
+          <p class="sub">填寫 vertex 座標並選擇 Maximum / Minimum point，再按「Check」即時對答案及記錄成績。</p>
+        </div>
+        <div class="slide-body">
+          <div class="card vf-practice-card">
+            <div class="vf-practice-head">
+              <div class="eyebrow">Vertex form → Vertex → Type of point（每題 3 分）</div>
+            </div>
+            <table class="vfp-table" aria-label="Five practice questions on vertex form">
+              <thead>
+                <tr><th>#</th><th>Function</th><th>Vertex (h, k)</th><th>Maximum / Minimum point</th><th>Check</th></tr>
+              </thead>
+              <tbody>
+                <tr class="vfp-row" data-pid="p1-1" data-ptitle="P1-1: (x−3)²+2" data-h="3" data-k="2" data-type="min">
+                  <td><span class="vfp-num">1</span></td>
+                  <td class="vfp-fn">f(x) = (x − 3)² + 2</td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1" aria-label="Q1 h"> , <input class="vfp-in" data-field="k" type="number" step="1" aria-label="Q1 k"> )</td>
+                  <td><select class="vfp-sel" data-field="type"><option value="">請選擇</option><option value="min">Minimum point</option><option value="max">Maximum point</option></select></td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+                <tr class="vfp-row" data-pid="p1-2" data-ptitle="P1-2: (x+1)²−5" data-h="-1" data-k="-5" data-type="min">
+                  <td><span class="vfp-num">2</span></td>
+                  <td class="vfp-fn">f(x) = (x + 1)² − 5</td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1" aria-label="Q2 h"> , <input class="vfp-in" data-field="k" type="number" step="1" aria-label="Q2 k"> )</td>
+                  <td><select class="vfp-sel" data-field="type"><option value="">請選擇</option><option value="min">Minimum point</option><option value="max">Maximum point</option></select></td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+                <tr class="vfp-row" data-pid="p1-3" data-ptitle="P1-3: −(x−4)²+1" data-h="4" data-k="1" data-type="max">
+                  <td><span class="vfp-num">3</span></td>
+                  <td class="vfp-fn">f(x) = −(x − 4)² + 1</td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1" aria-label="Q3 h"> , <input class="vfp-in" data-field="k" type="number" step="1" aria-label="Q3 k"> )</td>
+                  <td><select class="vfp-sel" data-field="type"><option value="">請選擇</option><option value="min">Minimum point</option><option value="max">Maximum point</option></select></td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+                <tr class="vfp-row" data-pid="p1-4" data-ptitle="P1-4: 2(x+3)²+7" data-h="-3" data-k="7" data-type="min">
+                  <td><span class="vfp-num">4</span></td>
+                  <td class="vfp-fn">f(x) = 2(x + 3)² + 7</td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1" aria-label="Q4 h"> , <input class="vfp-in" data-field="k" type="number" step="1" aria-label="Q4 k"> )</td>
+                  <td><select class="vfp-sel" data-field="type"><option value="">請選擇</option><option value="min">Minimum point</option><option value="max">Maximum point</option></select></td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+                <tr class="vfp-row" data-pid="p1-5" data-ptitle="P1-5: −3(x−2)²−6" data-h="2" data-k="-6" data-type="max">
+                  <td><span class="vfp-num">5</span></td>
+                  <td class="vfp-fn">f(x) = −3(x − 2)² − 6</td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1" aria-label="Q5 h"> , <input class="vfp-in" data-field="k" type="number" step="1" aria-label="Q5 k"> )</td>
+                  <td><select class="vfp-sel" data-field="type"><option value="">請選擇</option><option value="min">Minimum point</option><option value="max">Maximum point</option></select></td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 16 FINAL PIECE: general form -> vertex form -->
+      <section class="slide" aria-label="Final piece general form to vertex form">
+        <div class="slide-head">
+          <div class="eyebrow">15 · The final piece: general form → vertex form</div>
+          <h2>最後一塊拼圖：由 general form 變成 vertex form</h2>
+          <p class="sub">General form 看不出 vertex；completing the square 把它改寫成 a(x − h)² + k，令 vertex 直接可見。</p>
+        </div>
+        <div class="slide-body final-layout">
+          <div class="card final-card">
+            <h3>兩種形式</h3>
+            <div class="final-content">
+              <div class="gf-box">
+                <div class="gf-small">General form</div>
+                <div class="gf-eq">f(x) = ax² + bx + c</div>
+                <div class="gf-note">看不出 vertex 在哪裏。</div>
+              </div>
+              <div class="gf-arrow">↓ complete the square</div>
+              <div class="gf-box target">
+                <div class="gf-small">Vertex form</div>
+                <div class="gf-eq">f(x) = a(x − h)² + k</div>
+                <div class="gf-note">Vertex = (h, k) 直接可見。</div>
+              </div>
+            </div>
+            <div class="final-goal">
+              <span class="chip">GOAL</span>
+              <span>把 <b>ax² + bx + c</b> 改寫成 <b>a(x − h)² + k</b>。</span>
+            </div>
+          </div>
+          <div class="card final-card">
+            <h3>First example</h3>
+            <div class="final-content">
+              <div class="ex-fn">f(x) = x² + 6x</div>
+              <div class="ex-step">
+                <div class="line">= x² + 6x + 9 − 9</div>
+                <div class="line hl">= (x + 3)² − 9</div>
+              </div>
+              <div class="why-square-box">
+                <div class="why-title">為甚麼叫 “completing the square”？</div>
+                <p>因為 (x + 3)<sup>2</sup> = x<sup>2</sup> + 6x + 9，而 x<sup>2</sup> + 6x 欠了最後一項 <b>9</b>；補上 9 就「完成」了一個完全平方。</p>
+                <p>但補上 9 會改變原式，所以同時要 <b>減回 9 作補償</b>（compensate）：補 9、減 9，兩者抵消。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 17 BUILD THE SQUARE: x^2 + 6x, why +9 - 9 -->
+      <section class="slide" aria-label="Why add and subtract 9 when completing the square">
+        <div class="slide-head">
+          <div class="eyebrow">16 · Build the square</div>
+          <h2>由 x² + 6x 看：為甚麼一定是 +9 − 9？</h2>
+          <p class="sub">左邊是 completing the square 的完整步驟；右邊解釋如何想到要加 9，再減 9。</p>
+        </div>
+        <div class="slide-body final-layout">
+          <div class="card final-card">
+            <h3>Complete the square：完整步驟</h3>
+            <div class="final-content">
+              <div class="ex-fn">f(x) = x² + 6x</div>
+              <div class="ex-step">
+                <div class="line">Want: x² + 6x + ___ = (x + k)²</div>
+                <div class="line">Compare x-term: 2k = 6 ⇒ k = 3</div>
+                <div class="line">Last term: k² = 3² = 9</div>
+                <div class="line">= x² + 6x + 9 − 9</div>
+                <div class="line hl">= (x + 3)² − 9</div>
+              </div>
+            </div>
+          </div>
+          <div class="card final-card">
+            <h3>用 compare coefficients 找 k</h3>
+            <div class="final-content">
+              <div class="cmp-coef">
+                <div class="cmp-label">Target</div>
+                <div class="cmp-term">x²</div>
+                <div class="cmp-term cmp-x">+ 6x</div>
+                <div class="cmp-term">+ k²</div>
+                <div class="cmp-label">(x + k)²</div>
+                <div class="cmp-term">x²</div>
+                <div class="cmp-term cmp-x">+ 2kx</div>
+                <div class="cmp-term">+ k²</div>
+              </div>
+              <div class="cmp-steps">
+                <div class="cmp-step-title">By comparing the coefficient of x:</div>
+                <div class="cmp-eq">2k = 6</div>
+                <div class="cmp-eq">k = 3</div>
+                <div class="cmp-eq hl">k² = 3² = 9</div>
+              </div>
+              <div class="why-square-box teal">
+                <div class="why-title">Conclusion</div>
+                <p>所以 x² + 6x + 9 = (x + 3)²，我們要 <b>+9 − 9</b>：補 9 完成完全平方，減 9 作補償。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 18 PRACTICE 2: monic completing the square (5 x 3 = 15 pts) -->
+      <section class="slide" aria-label="Practice completing the square monic">
+        <div class="slide-head">
+          <div class="eyebrow">17 · Practice: completing the square · 計分練習（5 題共 15 分）</div>
+          <h2>5 題練習：要 + 哪個數，− 哪個數？</h2>
+          <p class="sub">填寫要加／減的數及 completed square form（格式如 (x+3)^2-9），按 Check 即時對答案及計分。</p>
+        </div>
+        <div class="slide-body">
+          <div class="card vf-practice-card">
+            <div class="vf-practice-head">
+              <div class="eyebrow">x² + bx → + (b/2)² − (b/2)² → (x + b/2)² + constant（每題 3 分）</div>
+            </div>
+            <table class="vfp-table" aria-label="Five practice questions on monic completing the square">
+              <thead><tr><th>#</th><th>Function</th><th>Add &amp; subtract</th><th>Completed square form</th><th></th></tr></thead>
+              <tbody>
+                <tr class="vfp3-row" data-pid="p2-1" data-ptitle="P2-1: x²+8x" data-sq="16" data-form="(x+4)^2-16">
+                  <td><span class="vfp-num">1</span></td>
+                  <td>
+                    <div class="vfp-fn-grid"><span>f(x) =</span><span>x²</span><span>+ 8x</span><span></span></div>
+                    <div class="vfp-hint-grid"><span>Hint</span><span>x²</span><span>+ 2kx</span><span>+ k²</span></div>
+                  </td>
+                  <td>+ <input class="vfp-in" data-field="add" type="number" step="1"> − <input class="vfp-in" data-field="sub" type="number" step="1"></td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="(x+k)^2+c"></td>
+                  <td><div class="vfp-actions"><button class="vfp-btn vfp3-hint" type="button">Hint</button><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></div></td>
+                </tr>
+                <tr class="vfp3-row" data-pid="p2-2" data-ptitle="P2-2: x²−10x" data-sq="25" data-form="(x-5)^2-25">
+                  <td><span class="vfp-num">2</span></td>
+                  <td>
+                    <div class="vfp-fn-grid"><span>f(x) =</span><span>x²</span><span>− 10x</span><span></span></div>
+                    <div class="vfp-hint-grid"><span>Hint</span><span>x²</span><span>− 2kx</span><span>+ k²</span></div>
+                  </td>
+                  <td>+ <input class="vfp-in" data-field="add" type="number" step="1"> − <input class="vfp-in" data-field="sub" type="number" step="1"></td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="(x+k)^2+c"></td>
+                  <td><div class="vfp-actions"><button class="vfp-btn vfp3-hint" type="button">Hint</button><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></div></td>
+                </tr>
+                <tr class="vfp3-row" data-pid="p2-3" data-ptitle="P2-3: x²+2x+5" data-sq="1" data-form="(x+1)^2+4">
+                  <td><span class="vfp-num">3</span></td>
+                  <td>
+                    <div class="vfp-fn-grid"><span>f(x) =</span><span>x²</span><span>+ 2x</span><span>+ 5</span></div>
+                    <div class="vfp-hint-grid"><span>Hint</span><span>x²</span><span>+ 2kx</span><span>+ k²</span></div>
+                  </td>
+                  <td>+ <input class="vfp-in" data-field="add" type="number" step="1"> − <input class="vfp-in" data-field="sub" type="number" step="1"></td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="(x+k)^2+c"></td>
+                  <td><div class="vfp-actions"><button class="vfp-btn vfp3-hint" type="button">Hint</button><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></div></td>
+                </tr>
+                <tr class="vfp3-row" data-pid="p2-4" data-ptitle="P2-4: x²−6x+1" data-sq="9" data-form="(x-3)^2-8">
+                  <td><span class="vfp-num">4</span></td>
+                  <td>
+                    <div class="vfp-fn-grid"><span>f(x) =</span><span>x²</span><span>− 6x</span><span>+ 1</span></div>
+                    <div class="vfp-hint-grid"><span>Hint</span><span>x²</span><span>− 2kx</span><span>+ k²</span></div>
+                  </td>
+                  <td>+ <input class="vfp-in" data-field="add" type="number" step="1"> − <input class="vfp-in" data-field="sub" type="number" step="1"></td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="(x+k)^2+c"></td>
+                  <td><div class="vfp-actions"><button class="vfp-btn vfp3-hint" type="button">Hint</button><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></div></td>
+                </tr>
+                <tr class="vfp3-row" data-pid="p2-5" data-ptitle="P2-5: x²+12x−3" data-sq="36" data-form="(x+6)^2-39">
+                  <td><span class="vfp-num">5</span></td>
+                  <td>
+                    <div class="vfp-fn-grid"><span>f(x) =</span><span>x²</span><span>+ 12x</span><span>− 3</span></div>
+                    <div class="vfp-hint-grid"><span>Hint</span><span>x²</span><span>+ 2kx</span><span>+ k²</span></div>
+                  </td>
+                  <td>+ <input class="vfp-in" data-field="add" type="number" step="1"> − <input class="vfp-in" data-field="sub" type="number" step="1"></td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="(x+k)^2+c"></td>
+                  <td><div class="vfp-actions"><button class="vfp-btn vfp3-hint" type="button">Hint</button><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 19 a != 1 EXAMPLES -->
+      <section class="slide" aria-label="Completing the square with a not 1 or negative">
+        <div class="slide-head">
+          <div class="eyebrow">18 · When a ≠ 1 or a &lt; 0</div>
+          <h2>為甚麼要先抽 a 出嚟？</h2>
+          <p class="sub">因為 completing the square 用的是 x² + 2kx + k²：要先令括號內 x² 的 coefficient 變成 1。</p>
+        </div>
+        <div class="slide-body factor-layout">
+          <div class="card factor-intro">
+            <div class="fi-badge">WHY<br>FACTOR<br>OUT a?</div>
+            <div>
+              <div class="fi-main">a(x − h)<sup>2</sup> + k = a(x<sup>2</sup> − 2hx + h<sup>2</sup>) + k：square 入面是 monic 的 x<sup>2</sup>。</div>
+              <div class="fi-note">如果 a ≠ 1，先抽 a 出嚟：ax² + bx = a(x² + (b/a)x)，然後在括號內用「一半再平方」。例如 2x² + 8x = 2(x² + 4x)，要處理的是 4，而不是原本的 8。</div>
+            </div>
+          </div>
+          <div class="ex-grid" style="flex:1;min-height:0;">
+          <div class="ex-col">
+            <div class="card example-card">
+              <h3>Example · a = 2</h3>
+              <div class="ex-fn">f(x) = 2x² + 8x + 5</div>
+              <div class="ex-step">
+                <div class="line">= 2(x² + 4x) + 5</div>
+                <div class="line">= 2[(x + 2)² − 4] + 5</div>
+                <div class="line">= 2(x + 2)² − 8 + 5</div>
+                <div class="line hl">= 2(x + 2)² − 3</div>
+              </div>
+              <div class="ex-answer"><b>Vertex = (−2, −3)</b><br>2(x+2)² ≥ 0 ⇒ output ≥ −3.<br><b>Minimum output = −3</b> at input x = −2.</div>
+            </div>
+            <div class="ex-warn"><b>注意：</b>不要直接拿 8 的一半！要先抽 common factor 2，令括號內是 monic x²+4x。</div>
+          </div>
+          <div class="ex-col">
+            <div class="card example-card">
+              <h3>Example · a = −1</h3>
+              <div class="ex-fn" style="color:var(--orange);">f(x) = −x² + 4x + 1</div>
+              <div class="ex-step">
+                <div class="line">= −(x² − 4x) + 1</div>
+                <div class="line">= −[(x − 2)² − 4] + 1</div>
+                <div class="line">= −(x − 2)² + 4 + 1</div>
+                <div class="line hl">= −(x − 2)² + 5</div>
+              </div>
+              <div class="ex-answer" style="background:#7c2d12;"><b style="color:#fde68a;">Vertex = (2, 5)</b><br>−(x−2)² ≤ 0 ⇒ output ≤ 5.<br><b>Maximum output = 5</b> at input x = 2.</div>
+            </div>
+            <div class="card" style="padding:10px 13px;font-size:12px;line-height:1.45;color:#3d4960;background:#f7faff;border-color:#dce7ff;"><b>a 的正負：</b>a &gt; 0 給 minimum output；a &lt; 0 給 maximum output。h、k 仍然是 vertex 的 input 和 output。</div>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 20 PRACTICE 3: general -> vertex form (4 x 4 = 16 pts) -->
+      <section class="slide" aria-label="Practice converting general form to vertex form">
+        <div class="slide-head">
+          <div class="eyebrow">19 · Practice: general form → vertex form · 計分練習（4 題共 16 分）</div>
+          <h2>4 題練習：改寫成 vertex form，再讀出 vertex</h2>
+          <p class="sub">用 completing the square 填寫 vertex form 與 vertex 座標，按 Check 對答案及記錄分數。</p>
+        </div>
+        <div class="slide-body">
+          <div class="card vf-practice-card">
+            <div class="vf-practice-head">
+              <div class="eyebrow">General form → Vertex form → Vertex（每題 4 分）</div>
+            </div>
+            <table class="vfp-table" aria-label="Practice converting general form to vertex form">
+              <thead><tr><th>#</th><th>General form</th><th>Vertex form</th><th>Vertex</th><th>Check</th></tr></thead>
+              <tbody>
+                <tr class="vfp2-row" data-pid="p3-1" data-ptitle="P3-1: x²−8x+10" data-form="(x-4)^2-6" data-h="4" data-k="-6">
+                  <td><span class="vfp-num">1</span></td>
+                  <td class="vfp-fn">f(x) = x² − 8x + 10</td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="a(x-h)^2+k"></td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1"> , <input class="vfp-in" data-field="k" type="number" step="1"> )</td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+                <tr class="vfp2-row" data-pid="p3-2" data-ptitle="P3-2: x²+4x+1" data-form="(x+2)^2-3" data-h="-2" data-k="-3">
+                  <td><span class="vfp-num">2</span></td>
+                  <td class="vfp-fn">f(x) = x² + 4x + 1</td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="a(x-h)^2+k"></td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1"> , <input class="vfp-in" data-field="k" type="number" step="1"> )</td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+                <tr class="vfp2-row" data-pid="p3-3" data-ptitle="P3-3: 2x²+8x+5" data-form="2(x+2)^2-3" data-h="-2" data-k="-3">
+                  <td><span class="vfp-num">3</span></td>
+                  <td class="vfp-fn">f(x) = 2x² + 8x + 5</td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="a(x-h)^2+k"></td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1"> , <input class="vfp-in" data-field="k" type="number" step="1"> )</td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+                <tr class="vfp2-row" data-pid="p3-4" data-ptitle="P3-4: −x²+4x+1" data-form="-(x-2)^2+5" data-h="2" data-k="5">
+                  <td><span class="vfp-num">4</span></td>
+                  <td class="vfp-fn">f(x) = −x² + 4x + 1</td>
+                  <td><input class="vfp-in wide" data-field="form" type="text" placeholder="a(x-h)^2+k"></td>
+                  <td>( <input class="vfp-in" data-field="h" type="number" step="1"> , <input class="vfp-in" data-field="k" type="number" step="1"> )</td>
+                  <td><button class="vfp-btn check" type="button">Check</button><span class="vfp-row-status"></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 21 SUMMARY: the final piece -->
+      <section class="slide" aria-label="Summary of completing the square">
+        <div class="slide-head">
+          <div class="eyebrow">20 · The final piece is complete</div>
+          <h2>帶走三句話</h2>
+        </div>
+        <div class="slide-body summary-layout">
+          <div class="summary-grid">
+            <div class="card takeaway">
+              <div class="num">01 · COMPLETING THE SQUARE</div>
+              <h3>有 x 抽 a，b 半平方，有借有還</h3>
+              <p><b>有 x 抽 a</b>：a ≠ 1 時，先抽 a 出嚟。<br><b>b 半平方</b>：括號內 x 係數取一半，再平方。<br><b>有借有還</b>：加幾多，就減返幾多，值不變。</p>
+              <div class="corner"></div>
+            </div>
+            <div class="card takeaway">
+              <div class="num">02 · OPENING</div>
+              <h3>開口睇 a</h3>
+              <p><b>a &gt; 0</b>：opens upward ↑<br><b>a &lt; 0</b>：opens downward ↓<br>Opening 只由 a 的正負決定，不是 h、k。</p>
+              <div class="corner"></div>
+            </div>
+            <div class="card takeaway">
+              <div class="num">03 · VERTEX</div>
+              <h3>Vertex 睇 a(x − h)² + k</h3>
+              <p>Vertex = <b>(h, k)</b>：<br>h = 括號內數字的相反數；k = 括號外加上的數。<br>a &gt; 0 → min output k；a &lt; 0 → max output k。</p>
+              <div class="corner"></div>
+            </div>
+          </div>
+          <div class="one-line">
+            <span class="chip">ONE LINE</span>
+            <span>有 x 抽 a · <b>b 半平方</b> · <b>有借有還</b>　｜　開口睇 <b>a</b>　｜　vertex 睇 <b>a(x − h)² + k</b></span>
+          </div>
+          <div class="exitticket">
+            <div class="et-title">Final check</div>
+            <p>把 f(x) = x<sup>2</sup> − 6x + 5 改寫成 a(x − h)<sup>2</sup> + k，並寫出 vertex 和 minimum output。</p>
+            <small>Answer: f(x) = (x − 3)<sup>2</sup> − 4；vertex = (3, −4)；minimum output = −4 at input x = 3.</small>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="controls" aria-label="投影片控制">
+    <div class="ctrl-nav">
+      <button id="prevBtn" type="button" aria-label="上一頁">← 上一頁</button>
+      <span class="page-label" id="pageLabel">1 / 21</span>
+      <button id="nextBtn" type="button" aria-label="下一頁">下一頁 →</button>
+      <button id="fullBtn" type="button" aria-label="全屏">⛶</button>
+    </div>
+    <span class="spacer"></span>
+    <span class="key-hint">快捷鍵 <span class="hint-key">←</span><span class="hint-key">→</span></span>
+  </nav>
+</div>
+
+<script src="/js/classroom.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     Classroom SDK (6 explore x 2 = 12 + Match 12 + Q1 15 + Q2 15 + P1 15 + P2 15 + P3 16 = 100 pts)
+  ========================================================= */
+  const LESSON_ID = "f4-ch4-completing-the-square";
+  const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
+    lessonId: LESSON_ID,
+    maxScore: 100,
+    totalItems: 31,
+    promptOnLoad: false,
+  }) : null;
+
+  function normExpr(s) {
+    return String(s || "")
+      .replace(/\s+/g, "")
+      .replace(/−/g, "-")
+      .replace(/²/g, "^2")
+      .toLowerCase();
+  }
+
+  /* ---------- stage + navigation ---------- */
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const pageLabel = document.getElementById('pageLabel');
+  const progressBar = document.getElementById('progressBar');
+  let index = 0;
+
+  const stageWrap = document.querySelector('.stage-wrap');
+  const prevNavBtn = document.getElementById('prevBtn');
+  const nextNavBtn = document.getElementById('nextBtn');
+  const fullBtn = document.getElementById('fullBtn');
+
+  function fitStage(){
+    const w = stageWrap.clientWidth, h = stageWrap.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.min(w / 1280, h / 720) * 0.985;
+    stage.style.transform = 'scale(' + scale + ')';
+  }
+  function goTo(n){
+    index = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle('active', i === index));
+    pageLabel.textContent = (index + 1) + ' / ' + slides.length;
+    progressBar.style.width = ((index + 1) / slides.length * 100) + '%';
+    prevNavBtn.disabled = index === 0;
+    nextNavBtn.disabled = index === slides.length - 1;
+    if(window.__onSlideChange) window.__onSlideChange(index);
+  }
+  prevNavBtn.addEventListener('click', () => goTo(index - 1));
+  nextNavBtn.addEventListener('click', () => goTo(index + 1));
+  if (fullBtn) {
+    if (!document.documentElement.requestFullscreen) {
+      fullBtn.style.display = 'none';
+    } else {
+      fullBtn.addEventListener('click', toggleFullscreen);
+    }
+  }
+
+  let touchStartX = 0, touchStartY = 0, touchIgnore = false;
+  stageWrap.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { touchIgnore = true; return; }
+    const t = e.target;
+    touchIgnore = Boolean(t && t.closest('input, select, textarea, button, summary, .match-token, .match-slot, .quiz-choice, .io-chip'));
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stageWrap.addEventListener('touchend', (e) => {
+    if (touchIgnore || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      goTo(dx < 0 ? index + 1 : index - 1);
+    }
+  }, { passive: true });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(fitStage).observe(stageWrap);
+  }
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if(document.exitFullscreen){ document.exitFullscreen(); }
+  }
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    const type = (e.target && e.target.type) || '';
+    if((tag === 'INPUT' && type !== 'checkbox') || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){
+      if(e.key === ' ' && (tag === 'SUMMARY' || tag === 'BUTTON' || tag === 'INPUT')) return;
+      e.preventDefault(); goTo(index + 1);
+    } else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){
+      e.preventDefault(); goTo(index - 1);
+    } else if(e.key === 'Home'){ e.preventDefault(); goTo(0); }
+    else if(e.key === 'End'){ e.preventDefault(); goTo(slides.length - 1); }
+    else if(e.key === 'f' || e.key === 'F'){ e.preventDefault(); toggleFullscreen(); }
+  });
+  window.addEventListener('resize', fitStage);
+  fitStage(); goTo(0);
+
+  /* ---------- chart helpers ---------- */
+  const C = {
+    ink:'#14213d', muted:'#647084', grid:'#ebe5da', gridStrong:'#d7cfc0', axis:'#7e7566',
+    blue:'#2563eb', orange:'#ea580c', teal:'#0f766e', violet:'#7c3aed',
+    plotBg:'#fcfbf8'
+  };
+  const FONT = '"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif';
+
+  function prepareCanvas(canvas, W, H){
+    const dpr = 2;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    return ctx;
+  }
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+  function drawCartesian(ctx, W, H, m, o){
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const X = v => m.l + (v - o.xMin) / (o.xMax - o.xMin) * pw;
+    const Y = v => m.t + (1 - (v - o.yMin) / (o.yMax - o.yMin)) * ph;
+    ctx.fillStyle = o.plotBg || C.plotBg;
+    ctx.fillRect(m.l, m.t, pw, ph);
+
+    const xAxisY = Math.max(m.t, Math.min(m.t + ph, Y(0)));
+    const yAxisX = Math.max(m.l, Math.min(m.l + pw, X(0)));
+
+    ctx.save();
+    ctx.lineWidth = 1; ctx.strokeStyle = o.grid || C.grid;
+    (o.yTicks || []).forEach(v => { const y = Math.round(Y(v)) + .5; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke(); });
+    (o.xTicks || []).forEach(v => { const x = Math.round(X(v)) + .5; ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); });
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(m.l, xAxisY); ctx.lineTo(m.l + pw, xAxisY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(yAxisX, m.t); ctx.lineTo(yAxisX, m.t + ph); ctx.stroke();
+    ctx.fillStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(m.l+pw, xAxisY); ctx.lineTo(m.l+pw-8, xAxisY-4); ctx.lineTo(m.l+pw-8, xAxisY+4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(yAxisX, m.t); ctx.lineTo(yAxisX-4, m.t+8); ctx.lineTo(yAxisX+4, m.t+8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = C.muted; ctx.font = '600 12px ' + FONT;
+    (o.xTicks || []).forEach(v => {
+      if(Math.abs(v) < 1e-9){
+        if(o.showZero !== false){ ctx.textAlign='right'; ctx.textBaseline='top'; ctx.fillText('0', yAxisX - 6, xAxisY + 6); }
+      } else {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(o.xFmt ? o.xFmt(v) : String(v), X(v), xAxisY + 8);
+      }
+    });
+    (o.yTicks || []).forEach(v => {
+      if(Math.abs(v) < 1e-9) return;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(o.yFmt ? o.yFmt(v) : String(v), yAxisX - 8, Y(v));
+    });
+
+    ctx.fillStyle = C.muted; ctx.font = '700 13px ' + FONT;
+    if(o.xLabel){ ctx.textAlign='right'; ctx.textBaseline='bottom'; ctx.fillText(o.xLabel, m.l + pw, H - 6); }
+    if(o.yLabel){
+      ctx.save(); ctx.translate(18, m.t + ph/2); ctx.rotate(-Math.PI/2);
+      ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(o.yLabel, 0, 0); ctx.restore();
+    }
+    return {X, Y, pw, ph, plot:{x:m.l, y:m.t, w:pw, h:ph}};
+  }
+  function plotFn(ctx, map, fn, o){
+    const xMin = o.xMin, xMax = o.xMax, steps = o.steps || 360;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(map.plot.x, map.plot.y, map.plot.w, map.plot.h); ctx.clip();
+    ctx.beginPath();
+    let started = false;
+    for(let i = 0; i <= steps; i++){
+      const x = xMin + (xMax - xMin) * i / steps;
+      const y = fn(x);
+      if(!isFinite(y)){ started = false; continue; }
+      const px = map.X(x), py = map.Y(y);
+      if(!started){ ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = o.color || C.blue;
+    ctx.lineWidth = o.width || 3;
+    ctx.setLineDash(o.dash || []);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function point(ctx, px, py, color, r){
+    ctx.beginPath(); ctx.arc(px, py, r || 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = '#fff'; ctx.stroke();
+  }
+  function dashedGuide(ctx, x1, y1, x2, y2, color, dash){
+    ctx.save(); ctx.setLineDash(dash || [5,5]); ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore();
+  }
+  function labelBox(ctx, text, x, y, bg, border, color, size){
+    ctx.font = '800 ' + (size || 13) + 'px ' + FONT;
+    const tw = ctx.measureText(text).width;
+    roundRect(ctx, x, y, tw + 20, 28, 10);
+    ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = border; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = color; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(text, x + 10, y + 14.5);
+  }
+
+  /* ---------- slide 2 animated input-output beam ---------- */
+  const ioFn = x => x * x - 6 * x + 13;
+  const ioState = {input:3, p1:1, p2:1, playing:false};
+  let ioToken = 0, ioRaf = null, ioTimeout = null, ioAutoTimer = null;
+  const ioPlayBtn = document.getElementById('ioPlayBtn');
+  const ioStatus = document.getElementById('ioStatus');
+
+  function easeInOut(t){
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+  }
+  function beamLine(ctx, x1, y1, x2, y2, rgb){
+    ctx.save();
+    ctx.lineCap = 'round';
+    [
+      [15, 'rgba(' + rgb + ',.10)'],
+      [8, 'rgba(' + rgb + ',.20)'],
+      [3.2, 'rgb(' + rgb + ')'],
+      [1.2, 'rgba(255,255,255,.78)']
+    ].forEach(l => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.strokeStyle = l[1]; ctx.lineWidth = l[0]; ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function glowDot(ctx, x, y, rgb, r){
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6);
+    g.addColorStop(0, 'rgba(' + rgb + ',.45)');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgb(' + rgb + ')'; ctx.stroke();
+  }
+  function drawIoChart(){
+    const canvas = document.getElementById('ioChart'); if(!canvas) return;
+    const W = 650, H = 408;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:56, r:20, t:16, b:46};
+    const o = {xMin:-1, xMax:7.6, yMin:-1.2, yMax:10.6, xTicks:[0,1,2,3,4,5,6,7], yTicks:[0,2,4,6,8,10], xLabel:'Input x', yLabel:'Output f(x)'};
+    const map = drawCartesian(ctx, W, H, m, o);
+    const input = ioState.input, output = ioFn(input);
+    const X = map.X, Y = map.Y;
+    const baseX = X(input), baseY = Y(0), curveY = Y(output), axisX = X(0);
+
+    plotFn(ctx, map, ioFn, {xMin:o.xMin, xMax:o.xMax, color:C.blue, width:3.2});
+    [1,2,3,4,5].forEach(x => {
+      const big = x === input;
+      point(ctx, X(x), Y(ioFn(x)), big ? C.orange : '#8fb0f0', big ? 5.6 : 4.1);
+      if(big && ioState.p1 >= 1) glowDot(ctx, X(x), Y(ioFn(x)), '234,88,12', 5.6);
+    });
+    if(ioState.p1 > 0.002){
+      const tipY = baseY + (curveY - baseY) * ioState.p1;
+      beamLine(ctx, baseX, baseY, baseX, tipY, '37,99,235');
+      glowDot(ctx, baseX, baseY, '37,99,235', 3.6);
+      if(ioState.p1 < 0.998) glowDot(ctx, baseX, tipY, '37,99,235', 4.6);
+    }
+    if(ioState.p2 > 0.002){
+      const tipX = baseX + (axisX - baseX) * ioState.p2;
+      beamLine(ctx, baseX, curveY, tipX, curveY, '234,88,12');
+      glowDot(ctx, axisX, curveY, '234,88,12', 3.6);
+      if(ioState.p2 < 0.998) glowDot(ctx, tipX, curveY, '234,88,12', 4.6);
+    }
+    const text = 'input ' + input + ' → output ' + output;
+    ctx.font = '800 12.5px ' + FONT;
+    const tw = ctx.measureText(text).width;
+    let bx = Math.max(map.plot.x + 8, Math.min(baseX + 15, map.plot.x + map.plot.w - tw - 34));
+    let by = curveY - 44;
+    if(by < map.plot.y + 6) by = curveY + 12;
+    labelBox(ctx, text, bx, by, '#fff7ed', '#fdba74', C.orange, 12.5);
+  }
+  function updateIoUI(input){
+    document.querySelectorAll('[data-io-col]').forEach(el => el.classList.toggle('active', +el.dataset.ioCol === input));
+    document.querySelectorAll('.io-chip').forEach(btn => btn.classList.toggle('active', +btn.dataset.ioInput === input));
+    if(ioStatus) ioStatus.textContent = 'input ' + input + ' → output ' + ioFn(input);
+  }
+  function updateIoPlayBtn(){
+    if(ioPlayBtn) ioPlayBtn.textContent = ioState.playing ? '■ 停止' : '▶ 播放';
+  }
+  function stopIoAnim(){
+    ioToken++;
+    if(ioRaf) cancelAnimationFrame(ioRaf);
+    if(ioTimeout) clearTimeout(ioTimeout);
+    if(ioAutoTimer){ clearTimeout(ioAutoTimer); ioAutoTimer = null; }
+    ioRaf = null; ioTimeout = null;
+    ioState.playing = false;
+    updateIoPlayBtn();
+  }
+  function resetIoIdle(input){
+    stopIoAnim();
+    ioState.input = input; ioState.p1 = 1; ioState.p2 = 1;
+    updateIoUI(input); drawIoChart(); updateIoPlayBtn();
+  }
+  function runIoBeam(input, done){
+    const token = ioToken;
+    ioState.input = input; ioState.p1 = 0; ioState.p2 = 0; ioState.playing = true;
+    updateIoPlayBtn(); updateIoUI(input);
+    const t0 = performance.now();
+    const V = 470, GAP = 110, Hd = 520, HOLD = 430, TOTAL = V + GAP + Hd + HOLD;
+    function frame(ts){
+      if(token !== ioToken) return;
+      const t = ts - t0;
+      if(t < V){ ioState.p1 = easeInOut(t / V); ioState.p2 = 0; }
+      else if(t < V + GAP){ ioState.p1 = 1; ioState.p2 = 0; }
+      else if(t < V + GAP + Hd){ ioState.p1 = 1; ioState.p2 = easeInOut((t - V - GAP) / Hd); }
+      else { ioState.p1 = 1; ioState.p2 = 1; }
+      drawIoChart();
+      if(t < TOTAL){ ioRaf = requestAnimationFrame(frame); }
+      else { ioRaf = null; ioState.playing = false; updateIoPlayBtn(); if(done) done(token); }
+    }
+    ioRaf = requestAnimationFrame(frame);
+  }
+  function playIoSequence(){
+    stopIoAnim();
+    const token = ioToken;
+    const seq = [1,2,3,4,5];
+    let i = 0;
+    function next(){
+      if(token !== ioToken) return;
+      if(i >= seq.length){ resetIoIdle(3); return; }
+      runIoBeam(seq[i++], function(tk){
+        if(tk !== token) return;
+        ioTimeout = setTimeout(next, 160);
+      });
+    }
+    next();
+  }
+  function bindIoAnimation(){
+    if(!ioPlayBtn) return;
+    ioPlayBtn.addEventListener('click', () => {
+      if(ioState.playing) resetIoIdle(ioState.input);
+      else {
+        playIoSequence();
+        if (classroom) {
+          classroom.submit({
+            itemId: 'slide2-io',
+            itemTitle: '第 2 頁：探索 Input-Output Machine',
+            itemType: 'explore',
+            responseValue: 'Played IO sequence',
+            isCorrect: null,
+            pointsAwarded: 2,
+            maxPoints: 2,
+            promptIfMissing: true
+          });
+        }
+      }
+    });
+    document.querySelectorAll('.io-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = +btn.dataset.ioInput;
+        stopIoAnim();
+        runIoBeam(val, () => updateIoPlayBtn());
+        if (classroom) {
+          classroom.submit({
+            itemId: 'slide2-io',
+            itemTitle: '第 2 頁：探索 Input-Output Machine',
+            itemType: 'explore',
+            responseValue: `Tested input x=${val} → ${ioFn(val)}`,
+            isCorrect: null,
+            pointsAwarded: 2,
+            maxPoints: 2,
+            promptIfMissing: true
+          });
+        }
+      });
+    });
+  }
+  window.__onSlideChange = function(i){
+    if(ioAutoTimer){ clearTimeout(ioAutoTimer); ioAutoTimer = null; }
+    if(i === 1){
+      ioAutoTimer = setTimeout(() => { if(index === 1) playIoSequence(); }, 500);
+    } else {
+      if(ioState.playing) resetIoIdle(ioState.input);
+      else stopIoAnim();
+    }
+  };
+
+  /* ---------- slide 5 charts ---------- */
+  function drawTurnChart(canvasId, isUp){
+    const canvas = document.getElementById(canvasId); if(!canvas) return;
+    const W = 520, H = 300;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:52, r:16, t:8, b:42};
+    const o = isUp
+      ? {xMin:-1, xMax:5, yMin:-1, yMax:9.5, xTicks:[0,1,2,3,4,5], yTicks:[0,2,4,6,8], xLabel:'Input x', yLabel:'Output f(x)'}
+      : {xMin:-1, xMax:5, yMin:-3, yMax:6.5, xTicks:[0,1,2,3,4,5], yTicks:[-2,0,2,4,6], xLabel:'Input x', yLabel:'Output f(x)'};
+    const map = drawCartesian(ctx, W, H, m, o);
+    const f = isUp ? x => (x - 2) * (x - 2) + 1 : x => -((x - 2) * (x - 2)) + 5;
+    const color = isUp ? C.blue : C.orange;
+    const kv = isUp ? 1 : 5;
+    dashedGuide(ctx, map.X(2), map.Y(0), map.X(2), map.Y(kv), color);
+    dashedGuide(ctx, map.X(0), map.Y(kv), map.X(2), map.Y(kv), color);
+    plotFn(ctx, map, f, {xMin:o.xMin, xMax:o.xMax, color:color, width:3.2});
+    point(ctx, map.X(2), map.Y(kv), C.orange, 6);
+  }
+
+  /* ---------- slide 3 typography zoom ---------- */
+  const typeState = {slider:250, a:1, b:-5, c:-20, range:10000};
+  function typeXFromSlider(v){
+    if(v === 0) return 0;
+    const sign = v < 0 ? -1 : 1;
+    const exponent = Math.log10(typeState.range);
+    const raw = Math.pow(10, exponent * Math.abs(v) / 1000);
+    let mag;
+    if(raw < 100) mag = Math.round(raw * 10) / 10;
+    else if(raw < 1000) mag = Math.round(raw);
+    else mag = Math.round(raw / 10) * 10;
+    return sign * mag;
+  }
+  function fmtSigned(v){
+    const r = Math.round(v * 10) / 10;
+    if(Math.abs(r - Math.round(r)) < 1e-9){
+      return Math.round(r).toLocaleString('en-US').replace('-', '−');
+    }
+    return r.toFixed(1).replace('-', '−');
+  }
+  function fmtX(v){
+    const s = Number.isInteger(v) ? v.toLocaleString('en-US') : v.toFixed(1);
+    return s.replace('-', '−');
+  }
+  function linearExpr(b, c){
+    let s;
+    if(Math.abs(b) < 1e-12) s = '';
+    else if(Math.abs(b - 1) < 1e-9) s = 'x';
+    else if(Math.abs(b + 1) < 1e-9) s = '−x';
+    else s = fmtSigned(b) + 'x';
+    if(Math.abs(c) > 1e-12){
+      if(!s) s = fmtSigned(c);
+      else s += (c > 0 ? ' + ' : ' − ') + fmtSigned(Math.abs(c));
+    }
+    return s || '0';
+  }
+  function typeQuadChunk(a){
+    if(a === 1) return 'x²';
+    if(a === -1) return '−x²';
+    return fmtSigned(a) + 'x²';
+  }
+  function typeLinearChunk(b, c){
+    const expr = linearExpr(b, c);
+    if(expr === '0') return '+ 0';
+    return expr.charAt(0) === '−' ? expr : '+ ' + expr;
+  }
+  function updateTypeRangeUI(){
+    const R = typeState.range;
+    document.querySelectorAll('.type-range-btn').forEach(btn => btn.classList.toggle('active', +btn.dataset.range === R));
+    const ticks = document.getElementById('typeXTicks');
+    if(ticks){
+      ticks.innerHTML = '';
+      [-1000,-750,-500,-250,0,250,500,750,1000].forEach(v => {
+        const span = document.createElement('span');
+        span.textContent = fmtX(typeXFromSlider(v));
+        ticks.appendChild(span);
+      });
+    }
+    document.querySelectorAll('.type-presets button').forEach(btn => {
+      btn.textContent = fmtX(typeXFromSlider(+btn.dataset.xpos));
+    });
+  }
+  function updateTypeUI(){
+    const x = typeXFromSlider(typeState.slider);
+    const a = typeState.a, b = typeState.b, c = typeState.c;
+    const q = a * x * x, lin = b * x + c;
+    const maxAbs = Math.max(Math.abs(q), Math.abs(lin), 1e-9);
+    const maxFont = 102, minFont = 18;
+    const sizeQ = Math.abs(q) < 1e-12 ? 20 : Math.max(minFont, minFont + (maxFont - minFont) * Math.sqrt(Math.abs(q) / maxAbs));
+    const sizeL = Math.abs(lin) < 1e-12 ? 20 : Math.max(minFont, minFont + (maxFont - minFont) * Math.sqrt(Math.abs(lin) / maxAbs));
+
+    const qChunk = document.getElementById('typeQuadChunk');
+    const lChunk = document.getElementById('typeLinChunk');
+    if(qChunk){
+      qChunk.textContent = typeQuadChunk(a);
+      qChunk.style.fontSize = sizeQ.toFixed(1) + 'px';
+      qChunk.style.color = q > 0 ? '#2563eb' : (q < 0 ? '#ea580c' : '#94a3b8');
+    }
+    if(lChunk){
+      lChunk.textContent = typeLinearChunk(b, c);
+      lChunk.style.fontSize = sizeL.toFixed(1) + 'px';
+      lChunk.style.color = lin > 0 ? '#2563eb' : (lin < 0 ? '#ea580c' : '#94a3b8');
+    }
+    const qVal = document.getElementById('typeXVal');
+    if(qVal) qVal.textContent = fmtX(x);
+    const pillQ = document.getElementById('typePillQ');
+    const pillL = document.getElementById('typePillL');
+    if(pillQ){
+      pillQ.textContent = 'ax² = ' + fmtSigned(q);
+      pillQ.className = 'type-pill' + (q > 0 ? '' : (q < 0 ? ' orange' : ' grey'));
+    }
+    if(pillL){
+      pillL.textContent = 'bx + c = ' + fmtSigned(lin);
+      pillL.className = 'type-pill' + (lin > 0 ? '' : (lin < 0 ? ' orange' : ' grey'));
+    }
+    const note = document.getElementById('typeNote');
+    if(note){
+      const linName = linearExpr(b, c);
+      const ratio = Math.abs(q) / Math.abs(lin);
+      if(!isFinite(ratio)){
+        note.textContent = '|ax²| 遠大於 |' + linName + '|：ax² 主宰 f(x)。';
+      } else if(ratio >= 1){
+        const r = ratio >= 100 ? Math.round(ratio).toLocaleString('en-US') : ratio.toFixed(1);
+        note.textContent = '|ax²| 是 |' + linName + '| 的約 ' + r + ' 倍。';
+      } else {
+        const r = 1 / ratio;
+        note.textContent = '|' + linName + '| 是 |ax²| 的 ' + r.toFixed(r >= 10 ? 0 : 1) + ' 倍。';
+      }
+    }
+  }
+  function logTypeExplore(x) {
+    if (!classroom) return;
+    classroom.submit({
+      itemId: 'slide3-type',
+      itemTitle: '第 3 頁：觀察 |x| 放大時 ax² 主宰變化',
+      itemType: 'explore',
+      responseValue: `a=${typeState.a}, x=${fmtX(x)}`,
+      isCorrect: null,
+      pointsAwarded: 2,
+      maxPoints: 2,
+      promptIfMissing: true
+    });
+  }
+  function bindTypeControls(){
+    const slider = document.getElementById('typeXSlider');
+    if(slider){
+      slider.addEventListener('input', () => { typeState.slider = +slider.value; updateTypeUI(); });
+      slider.addEventListener('change', () => logTypeExplore(typeXFromSlider(typeState.slider)));
+    }
+    document.querySelectorAll('.type-range-btn').forEach(btn => {
+      btn.addEventListener('click', () => { typeState.range = +btn.dataset.range; updateTypeRangeUI(); updateTypeUI(); });
+    });
+    document.querySelectorAll('.type-presets button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if(!slider) return;
+        slider.value = btn.dataset.xpos;
+        typeState.slider = +btn.dataset.xpos;
+        updateTypeUI();
+        logTypeExplore(typeXFromSlider(typeState.slider));
+      });
+    });
+    [['typeCoefA','a'],['typeCoefB','b'],['typeCoefC','c']].forEach(([id,key]) => {
+      const input = document.getElementById(id); if(!input) return;
+      input.addEventListener('input', () => {
+        const v = parseFloat(input.value);
+        if(!Number.isFinite(v)) return;
+        typeState[key] = v;
+        updateTypeUI();
+      });
+    });
+  }
+
+  /* ---------- slide 14 explorer ---------- */
+  const explore = {a:1,h:0,k:0};
+  function fmtNum(v){ return (Math.abs(v - Math.round(v)) < 1e-9) ? String(Math.round(v)) : v.toFixed(1); }
+  function drawExploreChart(){
+    const canvas = document.getElementById('exploreChart'); if(!canvas) return;
+    const W = 760, H = 392;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:54, r:20, t:16, b:46};
+    const o = {xMin:-8, xMax:8, yMin:-12, yMax:12, xTicks:[-8,-6,-4,-2,0,2,4,6,8], yTicks:[-12,-8,-4,0,4,8,12], xLabel:'Input x', yLabel:'Output f(x)'};
+    const map = drawCartesian(ctx, W, H, m, o);
+    const f = x => explore.a * (x - explore.h) * (x - explore.h) + explore.k;
+    const vx = explore.h, vk = explore.k;
+    dashedGuide(ctx, map.X(vx), map.Y(0), map.X(vx), map.Y(vk), C.orange);
+    dashedGuide(ctx, map.X(0), map.Y(vk), map.X(vx), map.Y(vk), C.orange);
+    plotFn(ctx, map, f, {xMin:o.xMin, xMax:o.xMax, color:explore.a > 0 ? C.blue : C.orange, width:3.2});
+    point(ctx, map.X(vx), map.Y(vk), C.orange, 6.5);
+    labelBox(ctx, '(' + fmtNum(vx) + ', ' + fmtNum(vk) + ')', map.X(vx) + 12, map.Y(vk) - 40, '#fff7ed', '#fdba74', C.orange, 13);
+  }
+  function updateExplore(){
+    const a = explore.a, h = explore.h, k = explore.k;
+    document.getElementById('aVal').textContent = fmtNum(a);
+    document.getElementById('hVal').textContent = fmtNum(h);
+    document.getElementById('kVal').textContent = fmtNum(k);
+    const hExpr = h >= 0
+      ? '(x − <span class="h">' + fmtNum(h) + '</span>)²'
+      : '(x + <span class="h">' + fmtNum(Math.abs(h)) + '</span>)²';
+    const kSign = k >= 0 ? '+' : '−';
+    document.getElementById('exploreFormula').innerHTML =
+      'f(x) = <span class="a">' + fmtNum(a) + '</span>' + hExpr + ' ' + kSign + ' <span class="k">' + fmtNum(Math.abs(k)) + '</span>';
+    document.getElementById('vxVal').textContent = fmtNum(h);
+    document.getElementById('vkVal').textContent = fmtNum(k);
+    document.getElementById('openVal').textContent = a > 0 ? 'Upward' : 'Downward';
+    document.getElementById('extVal').textContent = (a > 0 ? 'Minimum output = ' : 'Maximum output = ') + fmtNum(k);
+    document.getElementById('atVal').textContent = 'x = ' + fmtNum(h);
+    document.getElementById('otherVal').textContent = a > 0 ? 'No maximum' : 'No minimum';
+    drawExploreChart();
+  }
+  function logAhkExplore() {
+    if (!classroom) return;
+    classroom.submit({
+      itemId: 'slide14-ahk',
+      itemTitle: '第 14 頁：互動調整 a, h, k 觀察 Vertex',
+      itemType: 'explore',
+      responseValue: `a=${fmtNum(explore.a)}, h=${fmtNum(explore.h)}, k=${fmtNum(explore.k)}`,
+      isCorrect: null,
+      pointsAwarded: 2,
+      maxPoints: 2,
+      promptIfMissing: true
+    });
+  }
+  const aSlider = document.getElementById('aSlider'), hSlider = document.getElementById('hSlider'), kSlider = document.getElementById('kSlider');
+  function bindExplore(){
+    if(!aSlider) return;
+    aSlider.addEventListener('input', () => {
+      let v = +aSlider.value;
+      if(Math.abs(v) < 1e-9){ v = (explore.a >= 0 ? 0.1 : -0.1); aSlider.value = v; }
+      explore.a = v; updateExplore();
+    });
+    aSlider.addEventListener('change', logAhkExplore);
+    hSlider.addEventListener('input', () => { explore.h = +hSlider.value; updateExplore(); });
+    hSlider.addEventListener('change', logAhkExplore);
+    kSlider.addEventListener('input', () => { explore.k = +kSlider.value; updateExplore(); });
+    kSlider.addEventListener('change', logAhkExplore);
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [a,h,k] = btn.dataset.preset.split(',').map(Number);
+        explore.a = a; explore.h = h; explore.k = k;
+        aSlider.value = a; hSlider.value = h; kSlider.value = k;
+        updateExplore();
+        logAhkExplore();
+      });
+    });
+  }
+
+  /* ---------- slide 4 quick quiz 1 (5 x 3 = 15 pts) ---------- */
+  let quizSet = [], quizIndex = 0, quizScore = 0, quizAnswered = false;
+  function fmtQuad(a, b, c){
+    let s = 'f(x) = ';
+    if(a === 1) s += 'x²';
+    else if(a === -1) s += '−x²';
+    else s += String(a).replace('-', '−') + 'x²';
+    if(b !== 0){
+      s += (b > 0 ? ' + ' : ' − ');
+      const ab = Math.abs(b);
+      s += (ab === 1 ? '' : ab) + 'x';
+    }
+    if(c !== 0) s += (c > 0 ? ' + ' : ' − ') + Math.abs(c);
+    return s;
+  }
+  function shuffleArray(arr){
+    for(let i = arr.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function renderQuizDots(){
+    const dots = document.getElementById('quizDots'); if(!dots) return;
+    dots.innerHTML = '';
+    const finished = quizIndex >= quizSet.length;
+    quizSet.forEach((q, i) => {
+      const d = document.createElement('div');
+      d.className = 'quiz-dot';
+      if(i < quizIndex || (i === quizIndex && quizAnswered && !finished)){
+        d.classList.add(q.userCorrect ? 'done' : 'wrong');
+      }
+      if(i === quizIndex && !finished) d.classList.add('active');
+      dots.appendChild(d);
+    });
+  }
+  function renderQuizQuestion(){
+    const play = document.getElementById('quizPlay'), done = document.getElementById('quizDone');
+    if(!play || !done) return;
+    if(quizIndex >= quizSet.length){
+      play.classList.add('hidden'); done.classList.remove('hidden');
+      document.getElementById('quizCounter').textContent = 'Quiz complete';
+      document.getElementById('quizFinalScore').textContent = quizScore + ' / 5';
+      document.getElementById('quizDoneMsg').textContent =
+        quizScore === 5 ? 'Perfect! You got all 5 correct.' :
+        quizScore >= 3 ? 'Good job! Review the ones you missed.' :
+        'Keep practising: check the sign of a each time.';
+      renderQuizDots();
+      return;
+    }
+    play.classList.remove('hidden'); done.classList.add('hidden');
+    const q = quizSet[quizIndex];
+    quizAnswered = false;
+    document.getElementById('quizCounter').textContent = 'Question ' + (quizIndex + 1) + ' / 5';
+    document.getElementById('quizFn').textContent = q.text;
+    const up = document.getElementById('quizUp'), down = document.getElementById('quizDown');
+    [up, down].forEach(btn => { btn.disabled = false; btn.classList.remove('correct', 'wrong'); });
+    const fb = document.getElementById('quizFeedback');
+    fb.textContent = ''; fb.className = 'quiz-feedback';
+    const next = document.getElementById('quizNext');
+    next.classList.add('hidden');
+    next.textContent = (quizIndex === quizSet.length - 1) ? 'See score →' : 'Next problem →';
+    renderQuizDots();
+  }
+  function newQuizSet(){
+    quizSet = []; quizIndex = 0; quizScore = 0; quizAnswered = false;
+    const signs = shuffleArray([1, 1, -1, -1, Math.random() < 0.5 ? 1 : -1]);
+    signs.forEach(sgn => {
+      const a = (1 + Math.floor(Math.random() * 5)) * sgn;
+      const b = Math.floor(Math.random() * 13) - 6;
+      const c = Math.floor(Math.random() * 13) - 6;
+      quizSet.push({ a, b, c, text: fmtQuad(a, b, c), correct: sgn > 0 ? 'up' : 'down', userCorrect: false });
+    });
+    renderQuizQuestion();
+  }
+  function answerQuiz(choice){
+    if(quizAnswered || quizIndex >= quizSet.length) return;
+    quizAnswered = true;
+    const q = quizSet[quizIndex];
+    const ok = choice === q.correct;
+    q.userCorrect = ok;
+    if(ok) quizScore++;
+    const up = document.getElementById('quizUp'), down = document.getElementById('quizDown');
+    up.disabled = true; down.disabled = true;
+    const chosen = choice === 'up' ? up : down;
+    const other = choice === 'up' ? down : up;
+    chosen.classList.add(ok ? 'correct' : 'wrong');
+    if(!ok) other.classList.add('correct');
+    const fb = document.getElementById('quizFeedback');
+    const aStr = String(q.a).replace('-', '−');
+    fb.classList.add(ok ? 'ok' : 'no');
+    fb.textContent = (ok ? '✓ Correct! ' : '✗ Not quite. ') +
+      (q.a > 0 ? 'a = ' + aStr + ' > 0, so the graph opens upward.' : 'a = ' + aStr + ' < 0, so the graph opens downward.');
+    document.getElementById('quizNext').classList.remove('hidden');
+    renderQuizDots();
+
+    if (classroom) {
+      classroom.submit({
+        itemId: `quiz1-${quizIndex + 1}`,
+        itemTitle: `測驗一 Q${quizIndex + 1}：判斷開口方向`,
+        itemType: 'quiz',
+        responseValue: `${q.text} → 選擇 ${choice === 'up' ? 'Upward' : 'Downward'}`,
+        isCorrect: ok,
+        pointsAwarded: ok ? 3 : 0,
+        maxPoints: 3,
+        promptIfMissing: true
+      });
+    }
+  }
+  function bindQuiz(){
+    document.getElementById('quizUp')?.addEventListener('click', () => answerQuiz('up'));
+    document.getElementById('quizDown')?.addEventListener('click', () => answerQuiz('down'));
+    document.getElementById('quizNext')?.addEventListener('click', () => { if(quizAnswered){ quizIndex++; renderQuizQuestion(); } });
+    document.getElementById('quizNew')?.addEventListener('click', newQuizSet);
+    document.getElementById('quizAgain')?.addEventListener('click', newQuizSet);
+  }
+
+  /* ---------- slide 6 quick quiz 2 (5 x 3 = 15 pts) ---------- */
+  let q6Set = [], q6Index = 0, q6Score = 0, q6Stage = 'choose';
+  let q6AnimToken = 0, q6AnimRaf = null;
+  function stopQ6Anim(){ q6AnimToken++; if(q6AnimRaf) cancelAnimationFrame(q6AnimRaf); q6AnimRaf = null; }
+  function drawQ6Graph(q, p1, p2){
+    const canvas = document.getElementById('q6Graph'); if(!canvas) return;
+    const W = 640, H = 200;
+    const ctx = prepareCanvas(canvas, W, H);
+    const h = q.h, k = q.k, a = q.a, b = q.b, c = q.c;
+    const f = x => a * x * x + b * x + c;
+    const step = Math.max(0.5, Math.round(0.5 * Math.sqrt(10 / Math.abs(a)) * 2) / 2);
+    const xMin = h - 2 * step, xMax = h + 2 * step;
+    let ymin = 0, ymax = 0;
+    for(let i = 0; i <= 200; i++){
+      const y = f(xMin + (xMax - xMin) * i / 200);
+      if(y < ymin) ymin = y;
+      if(y > ymax) ymax = y;
+    }
+    if(ymax - ymin < 1e-9){ ymin -= 1; ymax += 1; }
+    const pad = (ymax - ymin) * 0.12;
+    ymin -= pad; ymax += pad;
+    const m = {l:52, r:14, t:8, b:38};
+    const o = {
+      xMin, xMax, yMin:ymin, yMax:ymax,
+      xTicks:[h - 2 * step, h - step, h, h + step, h + 2 * step],
+      yTicks:[ymin, (ymin + ymax) / 2, ymax],
+      xFmt:fmtSigned,
+      yFmt:v => { const r = Math.round(v*10)/10; return String(Number.isInteger(r)?r:r.toFixed(1)).replace('-', '−'); },
+      xLabel:'Input x', yLabel:'Output f(x)'
+    };
+    const map = drawCartesian(ctx, W, H, m, o);
+    plotFn(ctx, map, f, {xMin, xMax, color:a > 0 ? C.blue : C.orange, width:2.8});
+    const baseX = map.X(h), baseY = map.Y(0), curveY = map.Y(k);
+    const axisX = Math.max(map.plot.x, Math.min(map.plot.x + map.plot.w, map.X(0)));
+    if(p1 > 0.002){
+      const tipY = baseY + (curveY - baseY) * p1;
+      beamLine(ctx, baseX, baseY, baseX, tipY, '37,99,235');
+      glowDot(ctx, baseX, baseY, '37,99,235', 3.2);
+      if(p1 < 0.998) glowDot(ctx, baseX, tipY, '37,99,235', 4.2);
+    }
+    if(p2 > 0.002){
+      const tipX = baseX + (axisX - baseX) * p2;
+      beamLine(ctx, baseX, curveY, tipX, curveY, '234,88,12');
+      glowDot(ctx, axisX, curveY, '234,88,12', 3.2);
+      if(p2 < 0.998) glowDot(ctx, tipX, curveY, '234,88,12', 4.2);
+    }
+    point(ctx, baseX, curveY, C.orange, p1 >= 1 ? 5.4 : 4.2);
+    if(p1 >= 0.999) labelBox(ctx, 'vertex (' + fmtSigned(h) + ', ' + fmtSigned(k) + ')', map.plot.x + 6, map.plot.y + 5, '#fff7ed', '#fdba74', C.orange, 11.5);
+  }
+  function animateQ6Graph(q){
+    stopQ6Anim();
+    const token = q6AnimToken;
+    const t0 = performance.now();
+    const V = 500, GAP = 120, Hd = 540, HOLD = 650, TOTAL = V + GAP + Hd + HOLD;
+    drawQ6Graph(q, 0, 0);
+    function frame(ts){
+      if(token !== q6AnimToken) return;
+      const t = ts - t0;
+      let p1 = 0, p2 = 0;
+      if(t < V) p1 = easeInOut(t / V);
+      else if(t < V + GAP) p1 = 1;
+      else if(t < V + GAP + Hd){ p1 = 1; p2 = easeInOut((t - V - GAP) / Hd); }
+      else { p1 = 1; p2 = 1; }
+      drawQ6Graph(q, p1, p2);
+      if(t < TOTAL) q6AnimRaf = requestAnimationFrame(frame);
+      else q6AnimRaf = null;
+    }
+    q6AnimRaf = requestAnimationFrame(frame);
+  }
+  function showQ6WrongGraph(q){
+    document.getElementById('q6Choices')?.classList.add('hidden');
+    document.getElementById('q6Fill')?.classList.add('hidden');
+    document.getElementById('q6GraphPanel')?.classList.remove('hidden');
+    animateQ6Graph(q);
+  }
+  function renderQ6Dots(){
+    const dots = document.getElementById('q6Dots'); if(!dots) return;
+    dots.innerHTML = '';
+    const finished = q6Index >= q6Set.length;
+    q6Set.forEach((q, i) => {
+      const d = document.createElement('div');
+      d.className = 'quiz-dot';
+      if(i < q6Index || (i === q6Index && q.userAnswered && !finished)) d.classList.add(q.userCorrect ? 'done' : 'wrong');
+      if(i === q6Index && !finished) d.classList.add('active');
+      dots.appendChild(d);
+    });
+  }
+  function setQ6ButtonsDisabled(disabled){
+    ['q6Max','q6Min'].forEach(id => { const b = document.getElementById(id); if(b) b.disabled = disabled; });
+  }
+  function renderQ6(){
+    const play = document.getElementById('q6Play'), done = document.getElementById('q6Done');
+    if(!play || !done) return;
+    if(q6Index >= q6Set.length){
+      play.classList.add('hidden'); done.classList.remove('hidden');
+      document.getElementById('q6Counter').textContent = 'Quiz complete';
+      document.getElementById('q6FinalScore').textContent = q6Score + ' / 5';
+      document.getElementById('q6DoneMsg').textContent =
+        q6Score === 5 ? 'Perfect! You got all 5 correct.' :
+        q6Score >= 3 ? 'Good job! Check the sign of a again for the ones you missed.' :
+        'Keep practising: sign of a tells you max or min.';
+      renderQ6Dots();
+      return;
+    }
+    play.classList.remove('hidden'); done.classList.add('hidden');
+    const q = q6Set[q6Index];
+    q6Stage = 'choose';
+    document.getElementById('q6Counter').textContent = 'Question ' + (q6Index + 1) + ' / 5';
+    document.getElementById('q6Fn').textContent = q.text;
+    document.getElementById('q6Vertex').textContent = '(' + fmtSigned(q.h) + ', ' + fmtSigned(q.k) + ')';
+    setQ6ButtonsDisabled(false);
+    ['q6Max','q6Min'].forEach(id => document.getElementById(id)?.classList.remove('correct', 'wrong'));
+    stopQ6Anim();
+    document.getElementById('q6Choices')?.classList.remove('hidden');
+    document.getElementById('q6GraphPanel')?.classList.add('hidden');
+    document.getElementById('q6Fill').classList.add('hidden');
+    document.getElementById('q6MaxVal').disabled = false;
+    document.getElementById('q6XVal').disabled = false;
+    document.getElementById('q6MaxVal').value = '';
+    document.getElementById('q6XVal').value = '';
+    const fb = document.getElementById('q6Feedback');
+    fb.textContent = ''; fb.className = 'quiz-feedback';
+    document.getElementById('q6Next').classList.add('hidden');
+    document.getElementById('q6Next').textContent = (q6Index === q6Set.length - 1) ? 'See score →' : 'Next problem →';
+    renderQ6Dots();
+  }
+  function newQ6Set(){
+    q6Set = []; q6Index = 0; q6Score = 0; q6Stage = 'choose';
+    const signs = shuffleArray([1, 1, -1, -1, Math.random() < 0.5 ? 1 : -1]);
+    const usedVertices = new Set();
+    signs.forEach(sgn => {
+      const a = (1 + Math.floor(Math.random() * 3)) * sgn;
+      let h, k, guard = 0;
+      do {
+        h = Math.floor(Math.random() * 9) - 4;
+        k = Math.floor(Math.random() * 9) - 4;
+        guard++;
+      } while((h === k || usedVertices.has(h + ',' + k)) && guard < 200);
+      usedVertices.add(h + ',' + k);
+      const b = -2 * a * h;
+      const c = a * h * h + k;
+      q6Set.push({ a, b, c, h, k, text: fmtQuad(a, b, c), correct: a > 0 ? 'min' : 'max', userCorrect: false, userAnswered: false });
+    });
+    renderQ6();
+  }
+  function chooseQ6(choice){
+    if(q6Stage !== 'choose' || q6Index >= q6Set.length) return;
+    const q = q6Set[q6Index];
+    const maxBtn = document.getElementById('q6Max'), minBtn = document.getElementById('q6Min');
+    const fb = document.getElementById('q6Feedback');
+    const aStr = String(q.a).replace('-', '−');
+    if(choice !== q.correct){
+      q.userAnswered = true; q.userCorrect = false; q6Stage = 'answered';
+      setQ6ButtonsDisabled(true);
+      (choice === 'max' ? maxBtn : minBtn).classList.add('wrong');
+      (q.correct === 'max' ? maxBtn : minBtn).classList.add('correct');
+      fb.classList.add('no');
+      fb.textContent = q.correct === 'max'
+        ? '✗ Not quite. a = ' + aStr + ' < 0, so the vertex is a maximum point. max f(x) = ' + fmtSigned(q.k) + ' when x = ' + fmtSigned(q.h) + '.'
+        : '✗ Not quite. a = ' + aStr + ' > 0, so the vertex is a minimum point. min f(x) = ' + fmtSigned(q.k) + ' when x = ' + fmtSigned(q.h) + '.';
+      showQ6WrongGraph(q);
+      document.getElementById('q6Next').classList.remove('hidden');
+      renderQ6Dots();
+      if (classroom) {
+        classroom.submit({
+          itemId: `quiz2-${q6Index + 1}`,
+          itemTitle: `測驗二 Q${q6Index + 1}：判斷 Max/Min 與極值`,
+          itemType: 'quiz',
+          responseValue: `${q.text} → 誤選 ${choice === 'max' ? 'Maximum' : 'Minimum'} point`,
+          isCorrect: false,
+          pointsAwarded: 0,
+          maxPoints: 3,
+          promptIfMissing: true
+        });
+      }
+      return;
+    }
+    q6Stage = 'fill';
+    setQ6ButtonsDisabled(true);
+    (choice === 'max' ? maxBtn : minBtn).classList.add('correct');
+    document.getElementById('q6Fill').classList.remove('hidden');
+    document.getElementById('q6FillLabel').textContent = (choice === 'max' ? 'max' : 'min') + ' f(x) =';
+    fb.className = 'quiz-feedback';
+    fb.textContent = 'Correct: it is a ' + (choice === 'max' ? 'maximum' : 'minimum') + ' point. Now fill in ' + choice + ' f(x) and when x occurs.';
+    document.getElementById('q6MaxVal')?.focus();
+  }
+  function checkQ6Fill(){
+    if(q6Stage !== 'fill' || q6Index >= q6Set.length) return;
+    const q = q6Set[q6Index];
+    const fb = document.getElementById('q6Feedback');
+    const mv = document.getElementById('q6MaxVal'), xv = document.getElementById('q6XVal');
+    const maxOut = parseFloat(mv.value), atX = parseFloat(xv.value);
+    if(!Number.isFinite(maxOut) || !Number.isFinite(atX)){
+      fb.className = 'quiz-feedback no';
+      fb.textContent = 'Please enter both values.';
+      return;
+    }
+    const ok = Math.abs(maxOut - q.k) < 1e-9 && Math.abs(atX - q.h) < 1e-9;
+    q.userAnswered = true; q.userCorrect = ok; q6Stage = 'answered';
+    if (ok) q6Score++;
+    mv.disabled = true; xv.disabled = true;
+    fb.className = ok ? 'quiz-feedback ok' : 'quiz-feedback no';
+    const word = q.correct === 'max' ? 'max' : 'min';
+    fb.textContent = (ok ? '✓ Correct! ' : '✗ Not quite. ') + word + ' f(x) = ' + fmtSigned(q.k) + ' when x = ' + fmtSigned(q.h) + '.';
+    if (!ok) showQ6WrongGraph(q);
+    document.getElementById('q6Next').classList.remove('hidden');
+    renderQ6Dots();
+
+    if (classroom) {
+      classroom.submit({
+        itemId: `quiz2-${q6Index + 1}`,
+        itemTitle: `測驗二 Q${q6Index + 1}：判斷 Max/Min 與極值`,
+        itemType: 'quiz',
+        responseValue: `${q.text} → ${word} f(x)=${maxOut} at x=${atX}`,
+        isCorrect: ok,
+        pointsAwarded: ok ? 3 : 0,
+        maxPoints: 3,
+        promptIfMissing: true
+      });
+    }
+  }
+  function bindQ6(){
+    document.getElementById('q6Max')?.addEventListener('click', () => chooseQ6('max'));
+    document.getElementById('q6Min')?.addEventListener('click', () => chooseQ6('min'));
+    document.getElementById('q6Check')?.addEventListener('click', checkQ6Fill);
+    document.getElementById('q6Next')?.addEventListener('click', () => { if(q6Stage === 'answered'){ q6Index++; renderQ6(); } });
+    document.getElementById('q6New')?.addEventListener('click', newQ6Set);
+    document.getElementById('q6Again')?.addEventListener('click', newQ6Set);
+  }
+
+  /* ---------- slides 7-12 algebra + graphs ---------- */
+  function drawFocusChart(){
+    const canvas = document.getElementById('focusChart'); if(!canvas) return;
+    const W = 760, H = 430;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:54, r:20, t:14, b:46};
+    const o = {xMin:-4.2, xMax:4.2, yMin:-1, yMax:21, xTicks:[-4,-3,-2,-1,0,1,2,3,4], yTicks:[0,5,10,15,20], xLabel:'Input x', yLabel:'Output f(x)'};
+    const map = drawCartesian(ctx, W, H, m, o);
+    ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(map.plot.x, map.Y(5)); ctx.lineTo(map.plot.x + map.plot.w, map.Y(5)); ctx.stroke(); ctx.restore();
+    plotFn(ctx, map, x => x * x + 5, {xMin:o.xMin, xMax:o.xMax, color:C.blue, width:3.2});
+    dashedGuide(ctx, map.X(0), map.Y(0), map.X(0), map.Y(5), C.orange);
+    point(ctx, map.X(0), map.Y(5), C.orange, 6.2);
+    labelBox(ctx, 'vertex (0, 5)', map.X(0) + 14, map.Y(5) - 40, '#fff7ed', '#fdba74', C.orange, 13);
+  }
+  function drawFocusChart2(){
+    const canvas = document.getElementById('focusChart2'); if(!canvas) return;
+    const W = 760, H = 430;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:54, r:20, t:14, b:46};
+    const o = {xMin:-6.2, xMax:2.2, yMin:-5, yMax:20, xTicks:[-6,-5,-4,-3,-2,-1,0,1,2], yTicks:[-4,0,4,8,12,16,20], xLabel:'Input x', yLabel:'Output f(x)'};
+    const map = drawCartesian(ctx, W, H, m, o);
+    ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(map.plot.x, map.Y(-4)); ctx.lineTo(map.plot.x + map.plot.w, map.Y(-4)); ctx.stroke(); ctx.restore();
+    plotFn(ctx, map, x => (x + 2) * (x + 2) - 4, {xMin:o.xMin, xMax:o.xMax, color:C.blue, width:3.2});
+    dashedGuide(ctx, map.X(-2), map.Y(0), map.X(-2), map.Y(-4), C.orange);
+    point(ctx, map.X(-2), map.Y(-4), C.orange, 6.2);
+    labelBox(ctx, 'vertex (−2, −4)', map.X(-2) + 14, map.Y(-4) - 40, '#fff7ed', '#fdba74', C.orange, 13);
+  }
+  function drawFocusChart3(){
+    const canvas = document.getElementById('focusChart3'); if(!canvas) return;
+    const W = 760, H = 430;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:54, r:20, t:14, b:46};
+    const o = {xMin:-6.2, xMax:2.2, yMin:-22, yMax:1.5, xTicks:[-6,-5,-4,-3,-2,-1,0,1,2], yTicks:[-20,-16,-12,-8,-4,0], xLabel:'Input x', yLabel:'Output f(x)'};
+    const map = drawCartesian(ctx, W, H, m, o);
+    ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(map.plot.x, map.Y(-4)); ctx.lineTo(map.plot.x + map.plot.w, map.Y(-4)); ctx.stroke(); ctx.restore();
+    plotFn(ctx, map, x => -((x + 2) * (x + 2)) - 4, {xMin:o.xMin, xMax:o.xMax, color:C.orange, width:3.2});
+    dashedGuide(ctx, map.X(-2), map.Y(0), map.X(-2), map.Y(-4), C.orange);
+    point(ctx, map.X(-2), map.Y(-4), C.orange, 6.2);
+    labelBox(ctx, 'vertex (−2, −4)', map.X(-2) + 14, map.Y(-4) - 40, '#fff7ed', '#fdba74', C.orange, 13);
+  }
+
+  function fmtFocus(v){
+    if(Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+    return v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  }
+  function bindSubstitutionSlider(cfg){
+    const slider = document.getElementById(cfg.sliderId);
+    if(!slider) return;
+    let val = 1;
+    function update(){
+      const y = cfg.fn(val);
+      const xS = fmtFocus(val).replace('-', '−');
+      const yS = fmtFocus(y).replace('-', '−');
+      document.getElementById(cfg.xValId).textContent = xS;
+      document.getElementById(cfg.x1Id).textContent = xS;
+      document.getElementById(cfg.x2Id).textContent = xS;
+      document.getElementById(cfg.yId).textContent = yS;
+      const hit = Math.abs(y - cfg.targetY) < 1e-9;
+      document.getElementById(cfg.lineId).classList.toggle('min-hit', hit);
+      document.getElementById(cfg.revealId).classList.toggle('show', hit);
+      document.getElementById(cfg.boxId).style.borderColor = hit ? '#fb923c' : '#fed7aa';
+      return { xS, yS, hit };
+    }
+    slider.addEventListener('input', () => { val = +slider.value; update(); });
+    slider.addEventListener('change', () => {
+      const res = update();
+      if (classroom) {
+        classroom.submit({
+          itemId: cfg.itemId,
+          itemTitle: cfg.itemTitle,
+          itemType: 'explore',
+          responseValue: `x=${res.xS} → f(x)=${res.yS}${res.hit ? ' (找到極值!)' : ''}`,
+          isCorrect: null,
+          pointsAwarded: 2,
+          maxPoints: 2,
+          promptIfMissing: true
+        });
+      }
+    });
+    update();
+  }
+
+  /* ---------- slide 13: drag-and-drop matching (a, h, k) (+12 pts) ---------- */
+  function bindMatch(){
+    const area = document.getElementById('matchArea'); if(!area) return;
+    const slots = Array.from(area.querySelectorAll('.match-slot'));
+    const tokens = Array.from(area.querySelectorAll('.match-token'));
+    const feedback = document.getElementById('matchFeedback');
+    const resetBtn = document.getElementById('matchReset');
+    let selected = null;
+
+    function tokenEl(name){ return tokens.find(t => t.dataset.token === name); }
+    function freeSlot(slot){
+      const v = slot.dataset.value;
+      if(!v) return;
+      const t = tokenEl(v); if(t) t.classList.remove('used');
+      slot.dataset.value = '';
+      slot.textContent = '';
+      slot.classList.remove('filled', 'correct', 'wrong');
+    }
+    function resetSelected(){ selected = null; tokens.forEach(t => t.classList.remove('selected')); }
+    function clearAll(){
+      slots.forEach(freeSlot);
+      area.classList.remove('matched');
+      if(feedback){ feedback.textContent = ''; feedback.className = 'match-feedback'; }
+      resetSelected();
+    }
+    function check(){
+      const filled = slots.every(s => !!s.dataset.value);
+      if(!filled){
+        area.classList.remove('matched');
+        if(feedback){ feedback.textContent = ''; feedback.className = 'match-feedback'; }
+        slots.forEach(s => s.classList.remove('correct', 'wrong'));
+        return;
+      }
+      let all = true;
+      slots.forEach(s => {
+        const ok = s.dataset.value === s.dataset.answer;
+        s.classList.toggle('correct', ok);
+        s.classList.toggle('wrong', !ok);
+        if(!ok) all = false;
+      });
+      if(all){
+        area.classList.add('matched');
+        if(feedback){
+          feedback.textContent = '✓ All correct! vertex = (h, k)；a 的正負決定 maximum / minimum。';
+          feedback.className = 'match-feedback ok';
+        }
+      } else {
+        area.classList.remove('matched');
+        if(feedback){ feedback.textContent = 'Not quite — try again.'; feedback.className = 'match-feedback no'; }
+      }
+      if (classroom) {
+        const summary = slots.map(s => `${s.dataset.slot}=${s.dataset.value}`).join(', ');
+        classroom.submit({
+          itemId: 'slide13-match',
+          itemTitle: '第 13 頁：配對 Vertex form (a, h, k)',
+          itemType: 'quiz',
+          responseValue: summary,
+          isCorrect: all,
+          pointsAwarded: all ? 12 : 0,
+          maxPoints: 12,
+          promptIfMissing: true
+        });
+      }
+    }
+    function place(slot, name){
+      if(!name || !tokenEl(name)) return;
+      slots.forEach(s => { if(s !== slot && s.dataset.value === name) freeSlot(s); });
+      if(slot.dataset.value) freeSlot(slot);
+      slot.dataset.value = name;
+      slot.textContent = name;
+      slot.classList.add('filled');
+      slot.classList.remove('correct', 'wrong');
+      const t = tokenEl(name); if(t) t.classList.add('used');
+      resetSelected();
+      check();
+    }
+
+    tokens.forEach(t => {
+      t.addEventListener('dragstart', e => {
+        if(t.classList.contains('used')){ e.preventDefault(); return; }
+        selected = t.dataset.token;
+        t.classList.add('selected');
+        if(e.dataTransfer){ e.dataTransfer.setData('text/plain', selected); e.dataTransfer.effectAllowed = 'move'; }
+      });
+      t.addEventListener('dragend', () => t.classList.remove('selected'));
+      t.addEventListener('click', () => {
+        if(t.classList.contains('used')) return;
+        if(selected === t.dataset.token){ resetSelected(); return; }
+        resetSelected();
+        selected = t.dataset.token;
+        t.classList.add('selected');
+      });
+    });
+    slots.forEach(slot => {
+      slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+      slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+      slot.addEventListener('drop', e => {
+        e.preventDefault();
+        slot.classList.remove('drag-over');
+        const name = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || selected;
+        place(slot, name);
+      });
+      slot.addEventListener('click', () => {
+        if(slot.dataset.value){ freeSlot(slot); check(); }
+        else if(selected){ place(slot, selected); }
+      });
+    });
+    resetBtn?.addEventListener('click', clearAll);
+    clearAll();
+  }
+
+  /* ---------- slide 15 practice 1 (5 x 3 = 15 pts) ---------- */
+  function bindPractice1(){
+    document.querySelectorAll('.vfp-row').forEach(row => {
+      const btn = row.querySelector('.vfp-btn.check');
+      const status = row.querySelector('.vfp-row-status');
+      btn?.addEventListener('click', () => {
+        const hIn = row.querySelector('[data-field="h"]').value.trim();
+        const kIn = row.querySelector('[data-field="k"]').value.trim();
+        const typeIn = row.querySelector('[data-field="type"]').value;
+        if (!hIn || !kIn || !typeIn) {
+          status.textContent = '請填寫完整';
+          status.className = 'vfp-row-status no';
+          return;
+        }
+        const ok = Number(hIn) === Number(row.dataset.h) &&
+                   Number(kIn) === Number(row.dataset.k) &&
+                   typeIn === row.dataset.type;
+        status.textContent = ok
+          ? '✓ +3 分'
+          : '✗ 再試一次（檢查 h、k 符號或開合方向）';
+        status.className = `vfp-row-status ${ok ? 'ok' : 'no'}`;
+        if (classroom) {
+          classroom.submit({
+            itemId: row.dataset.pid,
+            itemTitle: row.dataset.ptitle,
+            itemType: 'quiz',
+            responseValue: `(${hIn}, ${kIn}), ${typeIn}`,
+            isCorrect: ok,
+            pointsAwarded: ok ? 3 : 0,
+            maxPoints: 3,
+            promptIfMissing: true
+          });
+        }
+      });
+    });
+  }
+
+  /* ---------- slide 18 practice 2 (5 x 3 = 15 pts) ---------- */
+  function bindPractice2(){
+    document.querySelectorAll('.vfp3-row').forEach(row => {
+      const hintBtn = row.querySelector('.vfp3-hint');
+      hintBtn?.addEventListener('click', () => {
+        row.classList.toggle('hint-shown');
+        hintBtn.textContent = row.classList.contains('hint-shown') ? 'Hide hint' : 'Hint';
+      });
+      const checkBtn = row.querySelector('.vfp-btn.check');
+      const status = row.querySelector('.vfp-row-status');
+      checkBtn?.addEventListener('click', () => {
+        const addVal = row.querySelector('[data-field="add"]').value.trim();
+        const subVal = row.querySelector('[data-field="sub"]').value.trim();
+        const formVal = row.querySelector('[data-field="form"]').value.trim();
+        if (!addVal || !subVal || !formVal) {
+          status.textContent = '請填寫完整';
+          status.className = 'vfp-row-status no';
+          return;
+        }
+        const sq = Number(row.dataset.sq);
+        const ok = Number(addVal) === sq &&
+                   Number(subVal) === sq &&
+                   normExpr(formVal) === normExpr(row.dataset.form);
+        status.textContent = ok
+          ? '✓ +3 分'
+          : '✗ 再試一次（檢查 (b/2)² 與常數項）';
+        status.className = `vfp-row-status ${ok ? 'ok' : 'no'}`;
+        if (classroom) {
+          classroom.submit({
+            itemId: row.dataset.pid,
+            itemTitle: row.dataset.ptitle,
+            itemType: 'quiz',
+            responseValue: `+${addVal} -${subVal}, ${formVal}`,
+            isCorrect: ok,
+            pointsAwarded: ok ? 3 : 0,
+            maxPoints: 3,
+            promptIfMissing: true
+          });
+        }
+      });
+    });
+  }
+
+  /* ---------- slide 20 practice 3 (4 x 4 = 16 pts) ---------- */
+  function bindPractice3(){
+    document.querySelectorAll('.vfp2-row').forEach(row => {
+      const checkBtn = row.querySelector('.vfp-btn.check');
+      const status = row.querySelector('.vfp-row-status');
+      checkBtn?.addEventListener('click', () => {
+        const formVal = row.querySelector('[data-field="form"]').value.trim();
+        const hVal = row.querySelector('[data-field="h"]').value.trim();
+        const kVal = row.querySelector('[data-field="k"]').value.trim();
+        if (!formVal || !hVal || !kVal) {
+          status.textContent = '請填寫完整';
+          status.className = 'vfp-row-status no';
+          return;
+        }
+        const ok = normExpr(formVal) === normExpr(row.dataset.form) &&
+                   Number(hVal) === Number(row.dataset.h) &&
+                   Number(kVal) === Number(row.dataset.k);
+        status.textContent = ok
+          ? '✓ +4 分'
+          : '✗ 再試一次（檢查配方形式與 vertex 座標）';
+        status.className = `vfp-row-status ${ok ? 'ok' : 'no'}`;
+        if (classroom) {
+          classroom.submit({
+            itemId: row.dataset.pid,
+            itemTitle: row.dataset.ptitle,
+            itemType: 'quiz',
+            responseValue: `${formVal}, vertex (${hVal}, ${kVal})`,
+            isCorrect: ok,
+            pointsAwarded: ok ? 4 : 0,
+            maxPoints: 4,
+            promptIfMissing: true
+          });
+        }
+      });
+    });
+  }
+
+  /* ---------- init ---------- */
+  updateIoUI(3); drawIoChart(); bindIoAnimation();
+  drawTurnChart('turnUpChart', true); drawTurnChart('turnDownChart', false);
+  bindTypeControls(); updateTypeRangeUI(); updateTypeUI();
+  bindExplore(); updateExplore();
+  drawFocusChart(); drawFocusChart2(); drawFocusChart3();
+  bindSubstitutionSlider({
+    sliderId: 'focusXSlider', xValId: 'focusXVal', x1Id: 'fcX1', x2Id: 'fcX2', yId: 'fcY',
+    lineId: 'focusCalcLine', revealId: 'focusVertexReveal', boxId: 'focusCalc',
+    fn: x => x * x + 5, targetY: 5,
+    itemId: 'slide7-fx1', itemTitle: '第 7 頁：代入 x 找 x²+5 最小值'
+  });
+  bindSubstitutionSlider({
+    sliderId: 'fx2XSlider', xValId: 'fx2XVal', x1Id: 'fx2X1', x2Id: 'fx2X2', yId: 'fx2Y',
+    lineId: 'fx2CalcLine', revealId: 'fx2VertexReveal', boxId: 'fx2Calc',
+    fn: x => (x + 2) * (x + 2) - 4, targetY: -4,
+    itemId: 'slide9-fx2', itemTitle: '第 9 頁：代入 x 找 (x+2)²−4 最小值'
+  });
+  bindSubstitutionSlider({
+    sliderId: 'fx3XSlider', xValId: 'fx3XVal', x1Id: 'fx3X1', x2Id: 'fx3X2', yId: 'fx3Y',
+    lineId: 'fx3CalcLine', revealId: 'fx3VertexReveal', boxId: 'fx3Calc',
+    fn: x => -((x + 2) * (x + 2)) - 4, targetY: -4,
+    itemId: 'slide11-fx3', itemTitle: '第 11 頁：代入 x 找 −(x+2)²−4 最大值'
+  });
+  bindQuiz(); newQuizSet();
+  bindQ6(); newQ6Set();
+  bindMatch();
+  bindPractice1(); bindPractice2(); bindPractice3();
+})();
+</script>
+</body>
+</html>

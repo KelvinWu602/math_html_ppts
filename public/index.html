@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Classroom Hub｜互動簡報・實時龍虎榜・逐題作答記錄</title>
+  <style>
+    :root {
+      --paper: #f7f4ed;
+      --card: #ffffff;
+      --ink: #14213d;
+      --muted: #647084;
+      --line: #e6dfd2;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --orange: #ea580c;
+      --orange-soft: #fff0e6;
+      --teal: #0f766e;
+      --teal-soft: #e6f5f2;
+      --violet: #7c3aed;
+      --violet-soft: #f1eafe;
+      --shadow: 0 14px 34px rgba(20, 33, 61, 0.08);
+      --radius: 22px;
+      --font: "Avenir Next", "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(880px 440px at 88% 20%, rgba(37, 99, 235, 0.28), transparent 62%),
+        radial-gradient(640px 420px at 12% 100%, rgba(15, 118, 110, 0.24), transparent 64%),
+        #0c1730;
+      color: #f8fafc;
+      padding: 28px 24px 32px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1.5px);
+      background-size: 26px 26px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+    }
+    .eyebrow {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+    .hero h1 {
+      margin: 8px 0 0;
+      font-size: 34px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 850;
+    }
+    .hero h1 span { color: #fdba74; }
+    .hero p {
+      margin: 8px 0 0;
+      color: #cbd8ee;
+      font-size: 15px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #dbe7f8;
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+    }
+    button, .btn {
+      appearance: none;
+      font: inherit;
+      background: var(--blue);
+      color: #ffffff;
+      border: none;
+      min-height: 42px;
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-weight: 750;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    button:hover, .btn:hover { background: #1d4ed8; }
+    button:active, .btn:active { transform: translateY(1px); }
+    button.ghost {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+    }
+    button.ghost:hover { background: rgba(255, 255, 255, 0.18); }
+    button.soft {
+      background: var(--blue-soft);
+      color: var(--blue);
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 999px;
+    }
+    button.soft:hover { background: #dbeafe; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 24px 44px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 22px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    .card-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 3px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .tag.orange { background: var(--orange-soft); color: var(--orange); }
+    .tag.teal { background: var(--teal-soft); color: var(--teal); }
+    .tag.violet { background: var(--violet-soft); color: var(--violet); }
+
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .lesson-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fcfbf8;
+    }
+    .lesson-card.featured {
+      border-color: #cfe0ff;
+      background: linear-gradient(155deg, #ffffff 0%, #f3f7ff 100%);
+    }
+    .lesson-card h3 {
+      margin: 8px 0 4px;
+      font-size: 18px;
+      line-height: 1.3;
+    }
+    .lesson-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .lesson-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .lesson-id {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 22px;
+      min-width: 0;
+    }
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 22px 16px 24px; }
+      .hero h1 { font-size: 26px; }
+      .container { padding: 16px 14px 36px; gap: 16px; }
+      .card { padding: 16px 16px; border-radius: 18px; }
+      .lesson-foot { flex-wrap: wrap; }
+      .filters { width: 100%; }
+      .filters select { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; min-height: 40px; }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid #f0ebe1;
+      vertical-align: middle;
+    }
+    th {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 800;
+      border-bottom: 1px solid var(--line);
+    }
+    tr:last-child td { border-bottom: none; }
+    .clickable-row { cursor: pointer; transition: background 0.12s; }
+    .clickable-row:hover td { background: #f5f8ff; }
+    .clickable-row.selected td { background: var(--blue-soft); }
+    .rank-1 { color: var(--orange); font-weight: 850; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .empty { color: var(--muted); font-style: italic; padding: 14px 0; margin: 0; }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    select {
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fcfbf8;
+      color: var(--ink);
+    }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="eyebrow">Math Classroom · Cloudflare Pages + D1</div>
+        <h1>數學課堂互動平台<span>｜實時進度與龍虎榜</span></h1>
+        <p>互動 HTML 簡報、即時龍虎榜，以及每位同學逐題作答記錄。</p>
+      </div>
+      <div class="controls">
+        <span class="status-pill"><i class="status-dot"></i><span id="statusText">載入中...</span></span>
+        <button class="ghost" id="togglePollBtn" type="button">暫停自動更新 (3s)</button>
+        <button id="refreshBtn" type="button">立即更新</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-kicker">Interactive Presentations</div>
+          <h2>課堂互動 HTML 簡報</h2>
+        </div>
+        <span class="tag teal">3 個單元已上線</span>
+      </div>
+      <div class="lesson-grid">
+        <article class="lesson-card featured">
+          <div>
+            <span class="tag orange">F2 · Chapter 7</span>
+            <h3>為甚麼 cumulative frequency curve 是平滑的？</h3>
+            <p>保留原版 11 頁互動圖表，並把第 2、4、6 頁探索操作與第 10 頁四題測驗轉換成自動計分項目（共 100 分）。</p>
+          </div>
+          <div class="lesson-foot">
+            <span class="lesson-id">f2-ch7-cumulative-frequency</span>
+            <a class="btn" href="/lessons/f2-ch7-cumulative-frequency.html">開啟簡報 →</a>
+          </div>
+        </article>
+
+        <article class="lesson-card featured">
+          <div>
+            <span class="tag violet">F4 · Chapter 4</span>
+            <h3>由 Vertex 出發：看懂 Completing the Square</h3>
+            <p>保留原版 20 頁互動動畫與圖表，將 6 項互動探索、a/h/k 拖放配對、兩組隨機測驗及三組配方練習轉為計分題（共 100 分）。</p>
+          </div>
+          <div class="lesson-foot">
+            <span class="lesson-id">f4-ch4-completing-the-square</span>
+            <a class="btn" href="/lessons/f4-ch4-completing-the-square.html">開啟簡報 →</a>
+          </div>
+        </article>
+
+        <article class="lesson-card">
+          <div>
+            <span class="tag">Sample · Algebra</span>
+            <h3>Lesson 1: Linear Equations &amp; Slope</h3>
+            <p>斜率探索滑桿與兩道基礎練習題，可作為日後快速新增單元簡報的範例。</p>
+          </div>
+          <div class="lesson-foot">
+            <span class="lesson-id">linear-equations-01</span>
+            <a class="btn" href="/lessons/linear-equations.html">開啟簡報 →</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-kicker">Live Leaderboard</div>
+            <h2>實時課堂龍虎榜</h2>
+          </div>
+          <span class="tag" id="studentCount">0 位學生</span>
+        </div>
+        <div class="table-wrap" id="leaderboardContainer"></div>
+        <p class="muted" style="margin: 10px 0 0;">提示：點選龍虎榜上的學生，可在下方即時篩選該學生的逐題作答記錄。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-kicker">Lesson Progress</div>
+            <h2>單元完成進度摘要</h2>
+          </div>
+          <span class="tag violet">最新 30 筆</span>
+        </div>
+        <div class="table-wrap" id="activityContainer"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-kicker">Individual Question &amp; Activity Log</div>
+          <h2>逐題作答與互動探索明細</h2>
+        </div>
+        <div class="filters">
+          <select id="lessonFilter" aria-label="篩選單元">
+            <option value="">全部單元</option>
+            <option value="f2-ch7-cumulative-frequency">F2 Ch.7 Cumulative Frequency</option>
+            <option value="f4-ch4-completing-the-square">F4 Ch.4 Completing the Square</option>
+            <option value="linear-equations-01">Lesson 1: Linear Equations</option>
+          </select>
+          <select id="studentFilter" aria-label="篩選學生">
+            <option value="">全部學生</option>
+          </select>
+          <button class="soft hidden" id="clearFilterBtn" type="button">清除篩選</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="responsesContainer"></div>
+    </section>
+  </main>
+
+  <script>
+    const leaderboardContainer = document.getElementById("leaderboardContainer");
+    const activityContainer = document.getElementById("activityContainer");
+    const responsesContainer = document.getElementById("responsesContainer");
+    const statusText = document.getElementById("statusText");
+    const studentCount = document.getElementById("studentCount");
+    const togglePollBtn = document.getElementById("togglePollBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const lessonFilter = document.getElementById("lessonFilter");
+    const studentFilter = document.getElementById("studentFilter");
+    const clearFilterBtn = document.getElementById("clearFilterBtn");
+
+    let pollingEnabled = true;
+    let pollTimer = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateStudentDropdown(leaderboard) {
+      const current = studentFilter.value;
+      const opts = ['<option value="">全部學生</option>'].concat(
+        leaderboard.map((row) =>
+          `<option value="${escapeHtml(row.student_code)}">${escapeHtml(row.student_name)} (${escapeHtml(row.student_code)})</option>`
+        )
+      );
+      studentFilter.innerHTML = opts.join("");
+      studentFilter.value = current;
+    }
+
+    function renderLeaderboard(rows) {
+      studentCount.textContent = `${rows.length} 位學生`;
+      if (!rows.length) {
+        leaderboardContainer.innerHTML = `<p class="empty">暫時未有作答記錄。開啟上方互動簡報並操作或答題後，成績會即時出現在此。</p>`;
+        return;
+      }
+      const selectedStudent = studentFilter.value;
+      leaderboardContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>學生</th>
+              <th>參與單元</th>
+              <th>總分</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((row, idx) => `
+              <tr class="clickable-row ${selectedStudent === row.student_code ? "selected" : ""}" data-student="${escapeHtml(row.student_code)}">
+                <td class="${idx === 0 ? "rank-1" : ""}">${idx + 1}</td>
+                <td><strong>${escapeHtml(row.student_name)}</strong> <span class="muted">(${escapeHtml(row.student_code)})</span></td>
+                <td>${Number(row.lessons_active ?? row.lessons_completed ?? 0)}</td>
+                <td><strong>${Number(row.total_score)}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      leaderboardContainer.querySelectorAll("tr[data-student]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const code = tr.dataset.student;
+          studentFilter.value = studentFilter.value === code ? "" : code;
+          loadScoreboard();
+        });
+      });
+    }
+
+    function renderActivity(rows) {
+      if (!rows.length) {
+        activityContainer.innerHTML = `<p class="empty">暫時未有單元進度記錄。</p>`;
+        return;
+      }
+      activityContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>學生</th>
+              <th>單元</th>
+              <th>目前得分</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((row) => `
+              <tr>
+                <td><strong>${escapeHtml(row.student_name)}</strong> <span class="muted">(${escapeHtml(row.student_code)})</span></td>
+                <td><span class="muted">${escapeHtml(row.lesson_id)}</span></td>
+                <td><strong>${Number(row.score)}</strong> / ${Number(row.max_score)}</td>
+                <td>${Number(row.completed) === 1
+                  ? `<span class="tag teal">已完成</span>`
+                  : `<span class="tag orange">進行中</span>`}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderResponses(rows) {
+      const hasFilter = Boolean(lessonFilter.value || studentFilter.value);
+      clearFilterBtn.classList.toggle("hidden", !hasFilter);
+
+      if (!rows.length) {
+        responsesContainer.innerHTML = `<p class="empty">未有符合條件的逐題作答或互動記錄。</p>`;
+        return;
+      }
+      responsesContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>學生</th>
+              <th>互動項目／題目</th>
+              <th>學生作答／操作內容</th>
+              <th>結果</th>
+              <th>得分</th>
+              <th>時間 (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => {
+              let badge = `<span class="tag">探索完成</span>`;
+              if (r.item_type === "quiz") {
+                badge = Number(r.is_correct) === 1
+                  ? `<span class="tag teal">答對</span>`
+                  : `<span class="tag orange">待修正</span>`;
+              }
+              return `
+                <tr>
+                  <td><strong>${escapeHtml(r.student_name)}</strong><br><span class="muted">${escapeHtml(r.student_code)}</span></td>
+                  <td><strong>${escapeHtml(r.item_title)}</strong><br><span class="muted">${escapeHtml(r.lesson_id)}</span></td>
+                  <td>${escapeHtml(r.response_value)}</td>
+                  <td>${badge}</td>
+                  <td><strong>+${Number(r.points_awarded)}</strong> / ${Number(r.max_points)}</td>
+                  <td class="muted">${escapeHtml(r.created_at)}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function loadScoreboard() {
+      try {
+        const params = new URLSearchParams();
+        if (lessonFilter.value) params.set("lessonId", lessonFilter.value);
+        if (studentFilter.value) params.set("studentCode", studentFilter.value);
+        const query = params.toString() ? `?${params.toString()}` : "";
+
+        const res = await fetch(`/api/scoreboard${query}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        updateStudentDropdown(data.leaderboard || []);
+        renderLeaderboard(data.leaderboard || []);
+        renderActivity(data.recentActivity || []);
+        renderResponses(data.responses || []);
+        statusText.textContent = `已更新 ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        statusText.textContent = `離線 (${err.message})`;
+      }
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (pollingEnabled) loadScoreboard();
+      }, 3000);
+    }
+
+    togglePollBtn.addEventListener("click", () => {
+      pollingEnabled = !pollingEnabled;
+      togglePollBtn.textContent = pollingEnabled ? "暫停自動更新 (3s)" : "恢復自動更新";
+      if (pollingEnabled) loadScoreboard();
+    });
+
+    refreshBtn.addEventListener("click", loadScoreboard);
+    lessonFilter.addEventListener("change", loadScoreboard);
+    studentFilter.addEventListener("change", loadScoreboard);
+    clearFilterBtn.addEventListener("click", () => {
+      lessonFilter.value = "";
+      studentFilter.value = "";
+      loadScoreboard();
+    });
+
+    loadScoreboard();
+    startPolling();
+  </script>
+</body>
+</html>

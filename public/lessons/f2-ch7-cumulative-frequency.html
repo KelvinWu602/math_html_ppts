@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>為甚麼 cumulative frequency curve 是平滑的？｜F2 Ch.7</title>
+<style>
+  :root{
+    --paper:#f7f4ed;
+    --card:#ffffff;
+    --ink:#14213d;
+    --muted:#647084;
+    --line:#e6dfd2;
+    --blue:#2563eb;
+    --blue-soft:#eaf1ff;
+    --orange:#ea580c;
+    --orange-soft:#fff0e6;
+    --teal:#0f766e;
+    --teal-soft:#e6f5f2;
+    --violet:#7c3aed;
+    --violet-soft:#f1eafe;
+    --shadow:0 14px 34px rgba(20,33,61,.09);
+    --radius:22px;
+    --font:"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:var(--font);
+    background:#0b1220;
+    color:var(--ink);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;}
+  .progress-track{
+    position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.1);z-index:30;
+  }
+  #progressBar{height:100%;width:11%;background:linear-gradient(90deg,var(--blue),#38bdf8);transition:width .35s ease;}
+  .stage-wrap{
+    position:relative;flex:1 1 auto;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #stage{
+    position:relative;width:1280px;height:720px;flex:0 0 auto;
+    transform-origin:center center;border-radius:20px;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.45);
+    background:var(--paper);
+  }
+  .slide{
+    position:absolute;inset:0;padding:42px 58px 34px;
+    background:var(--paper);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translateX(18px);
+    transition:opacity .35s ease,transform .35s ease,visibility .35s;
+    display:flex;flex-direction:column;
+  }
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);}
+  .eyebrow{
+    font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--blue);line-height:1.3;
+  }
+  .slide-head{flex:0 0 auto;}
+  .slide-head h2{
+    margin:7px 0 0;font-size:39px;line-height:1.13;letter-spacing:-.025em;font-weight:800;
+  }
+  .slide-head .sub{margin:8px 0 0;font-size:16px;color:var(--muted);line-height:1.45;}
+  .slide-body{flex:1;min-height:0;margin-top:22px;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .muted{color:var(--muted);}
+  .hidden{display:none !important;}
+  .chart-card{padding:16px 18px 14px;display:flex;flex-direction:column;min-height:0;}
+  .chart-title-row{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:750;margin-bottom:5px;}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto;}
+  .dot.blue{background:var(--blue);}
+  .dot.orange{background:var(--orange);}
+  .dot.teal{background:var(--teal);}
+  .dot.violet{background:var(--violet);}
+  canvas{display:block;width:100%;height:auto;}
+  .chart-note{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--muted);}
+  .legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);min-height:22px;}
+  .legend-item{display:inline-flex;align-items:center;gap:7px;}
+  .line-swatch{display:inline-block;width:26px;height:0;border-top:3px solid var(--blue);border-radius:2px;}
+  .line-swatch.orange{border-top:2.5px dashed var(--orange);}
+  .line-swatch.thin{border-top-width:2px;}
+  .tag{
+    display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
+    background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.04em;
+  }
+  .tag.orange{background:var(--orange-soft);color:var(--orange);}
+  .tag.teal{background:var(--teal-soft);color:var(--teal);}
+  .tag.violet{background:var(--violet-soft);color:var(--violet);}
+
+  /* ---------- controls ---------- */
+  .controls{
+    position:relative;flex:0 0 auto;z-index:30;
+    min-height:52px;padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;
+    background:rgba(7,12,22,.94);color:#dbe5f5;font-size:13px;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .ctrl-nav{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;
+  }
+  .controls button{
+    appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+    color:#f8fafc;font:inherit;font-weight:700;min-height:36px;padding:0 14px;border-radius:10px;
+    cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:background .15s,border-color .15s,transform .15s,opacity .15s;
+  }
+  .controls button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);}
+  .controls button:active{transform:translateY(1px);}
+  .controls button:disabled{opacity:.38;cursor:default;}
+  .controls .page-label{min-width:54px;text-align:center;font-variant-numeric:tabular-nums;color:#aebbd0;font-weight:700;}
+  .controls .spacer{width:4px;}
+  .controls .key-hint{margin-left:4px;color:#8ea3c2;font-size:12px;}
+  @media (max-width: 1024px), (pointer: coarse){
+    .controls{padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px));}
+    .controls button{min-height:42px;padding:0 15px;font-size:14px;}
+    .controls .key-hint, .controls .spacer{display:none;}
+    input[type=range]::-webkit-slider-thumb{width:28px;height:28px;}
+  }
+  @media (max-width: 680px){
+    .ctrl-nav{width:100%;justify-content:space-between;}
+    .ctrl-nav #prevBtn, .ctrl-nav #nextBtn{flex:1;max-width:140px;}
+  }
+  .controls .spacer{width:4px;}
+  .controls .hint-key{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:5px;font-size:11px;color:#aebbd0;margin:0 2px;}
+
+  /* ---------- title slide ---------- */
+  .title-slide{
+    background:
+      radial-gradient(900px 520px at 84% 28%,rgba(37,99,235,.28),transparent 62%),
+      radial-gradient(700px 500px at 12% 100%,rgba(15,118,110,.25),transparent 64%),
+      #0c1730;
+    color:#f8fafc;padding:48px 62px 42px;overflow:hidden;
+  }
+  .title-slide::before{
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.11) 1px,transparent 1.5px);
+    background-size:26px 26px;opacity:.55;pointer-events:none;
+  }
+  .title-top{position:relative;display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.06em;color:#aebed8;}
+  .chapter-chip{
+    padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+    font-weight:800;color:#fff;letter-spacing:.04em;
+  }
+  .title-main{position:relative;margin-top:82px;max-width:770px;z-index:2;}
+  .title-slide .eyebrow{color:#7dd3fc;font-size:13px;}
+  .title-slide h1{
+    margin:14px 0 0;font-size:58px;line-height:1.12;letter-spacing:-.035em;font-weight:850;
+  }
+  .title-slide h1 span{
+    color:#fdba74;position:relative;display:inline-block;
+  }
+  .title-slide h1 span::after{
+    content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;border-radius:6px;
+    background:rgba(234,88,12,.32);z-index:-1;
+  }
+  .title-sub{margin:23px 0 0;font-size:21px;line-height:1.55;color:#cbd8ee;font-weight:500;}
+  .title-tags{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap;}
+  .title-tags span{
+    padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.07);font-size:13px;color:#dbe7f8;font-weight:650;
+  }
+  .title-foot{
+    position:absolute;left:62px;bottom:34px;font-size:12px;color:#8ea3c2;letter-spacing:.02em;
+  }
+  .title-foot span{margin:0 7px;opacity:.5;}
+  .title-art{position:absolute;right:42px;bottom:82px;width:430px;height:330px;opacity:.98;z-index:1;}
+  .title-slide .title-main{max-width:730px;}
+  .title-slide h1{font-size:55px;}
+
+  /* ---------- slide 2 ---------- */
+  .n5-body{display:flex;flex-direction:column;gap:12px;min-height:0;}
+  .t-monitor{
+    flex:0 0 auto;height:64px;padding:0 20px;border-radius:18px;background:var(--ink);color:#fff;
+    display:flex;align-items:center;gap:17px;box-shadow:0 10px 24px rgba(20,33,61,.16);
+  }
+  .monitor-badge{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;
+    background:rgba(253,186,116,.16);color:#fdba74;font-size:10.5px;font-weight:850;letter-spacing:.1em;
+  }
+  .monitor-badge i{width:7px;height:7px;border-radius:50%;background:#fb923c;display:inline-block;}
+  .monitor-equation{display:flex;align-items:baseline;gap:0;font-size:19px;font-weight:700;white-space:nowrap;color:#dbe7f8;}
+  .monitor-equation b{font-size:29px;font-weight:850;letter-spacing:-.03em;color:#fff;margin:0 5px;font-variant-numeric:tabular-nums;}
+  .monitor-equation .unit{font-size:14px;font-weight:650;color:#b9c7dc;margin:0 7px 0 0;}
+  .monitor-equation b.n-num{color:#fdba74;}
+  .monitor-note{margin-left:auto;font-size:11.5px;line-height:1.4;color:#8ea3c2;text-align:right;}
+  .n5-layout{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;}
+  .left-stack{display:flex;flex-direction:column;gap:11px;min-height:0;}
+  .sample-card{padding:13px 16px 12px;}
+  .sample-card .card-kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;}
+  .times-row{display:flex;gap:7px;margin:9px 0 8px;}
+  .time-pill{
+    flex:1;text-align:center;padding:7px 2px 6px;border-radius:12px;
+    background:var(--blue-soft);border:1px solid #cfe0ff;color:#7d9bd5;
+    font-size:18px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums;
+    transition:background .16s,color .16s,border-color .16s,transform .16s,box-shadow .16s;
+  }
+  .time-pill small{display:block;font-size:9px;font-weight:700;letter-spacing:.08em;margin-top:4px;opacity:.78;}
+  .time-pill.active{
+    background:var(--blue);border-color:var(--blue);color:#fff;transform:translateY(-2px);
+    box-shadow:0 5px 12px rgba(37,99,235,.25);
+  }
+  .sample-card .ask{margin:0;font-size:13px;line-height:1.4;color:var(--muted);font-weight:600;}
+  .sample-card .ask b{color:var(--blue);}
+  .cf-table-card{padding:6px 14px 8px;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;}
+  .cf-table{width:100%;border-collapse:collapse;font-size:12.7px;}
+  .cf-table th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 4px;border-bottom:1px solid var(--line);font-weight:800;}
+  .cf-table td{padding:4px 4px;border-bottom:1px solid #f0ebe1;font-variant-numeric:tabular-nums;}
+  .cf-table tr:last-child td{border-bottom:none;}
+  .cf-table td:last-child,.cf-table th:last-child{text-align:right;}
+  .cf-table .jump{color:var(--blue);font-weight:800;}
+  .cf-table tbody tr.active td{background:#eef4ff;}
+  .cf-table tbody tr.active td:first-child{border-radius:8px 0 0 8px;}
+  .cf-table tbody tr.active td:last-child{border-radius:0 8px 8px 0;}
+  .n5-chart-card{height:100%;padding:12px 16px 10px;}
+  .n5-chart-card canvas{margin-top:1px;}
+  .t-slider-block{margin-top:2px;padding-top:7px;border-top:1px dashed var(--line);}
+  .t-slider-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);}
+  .t-slider-head b{color:var(--blue);font-size:14px;}
+  .t-slider-head .t-current{font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .t-slider-block input[type=range]{margin:10px 0 0;}
+  .t-ticks{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  /* ---------- slide 3 ---------- */
+  .compare-row{display:grid;grid-template-columns:1fr 66px 1fr;align-items:stretch;gap:6px;height:356px;}
+  .compare-card{padding:13px 16px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:0;}
+  .compare-card h3{margin:0;font-size:19px;letter-spacing:-.01em;}
+  .compare-card .desc{margin:4px 0 0;font-size:13.5px;color:var(--muted);line-height:1.4;}
+  .compare-card canvas{width:100%;max-width:520px;height:auto;margin:4px 0 2px;}
+  .compare-card .verdict{
+    margin-top:auto;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:750;
+  }
+  .compare-card.sample .verdict{background:var(--blue-soft);color:var(--blue);}
+  .compare-card.book .verdict{background:var(--orange-soft);color:var(--orange);}
+  .compare-q{
+    display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:850;color:#c1b7a5;
+  }
+  .big-question{
+    margin-top:14px;padding:18px 24px;border-radius:20px;background:var(--ink);color:#fff;
+    display:flex;align-items:center;gap:18px;
+  }
+  .big-question h3 em{font-style:normal;color:#fdba74;font-weight:850;}
+  .big-question .qmark{
+    flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);
+    display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:850;color:#fdba74;
+  }
+  .big-question h3{margin:0;font-size:22px;line-height:1.35;letter-spacing:-.01em;font-weight:750;}
+  .big-question p{margin:5px 0 0;color:#b9c7dc;font-size:14px;line-height:1.45;}
+  .svg-label{font-family:var(--font);font-weight:750;}
+
+  /* ---------- slide 4 ---------- */
+  .slide-head.compact h2{font-size:35px;}
+  .interactive-layout{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:20px;}
+  .interactive-chart-card{height:100%;padding-top:14px;}
+  .interactive-chart-card .legend{margin-bottom:2px;}
+  .axis-note{
+    margin-top:5px;padding-top:8px;border-top:1px dashed var(--line);
+    font-size:12px;color:var(--muted);line-height:1.35;
+  }
+  .control-panel{display:flex;flex-direction:column;gap:14px;min-height:0;}
+  .slider-card{padding:18px 18px 16px;}
+  .control-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;}
+  .n-big{font-size:38px;font-weight:850;line-height:.9;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .n-big small{font-size:13px;font-weight:750;color:var(--muted);letter-spacing:0;margin-left:3px;}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;
+    background:linear-gradient(90deg,var(--blue) var(--pct,0%),#dbe4f2 var(--pct,0%));
+    outline:none;margin:22px 0 0;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;
+    background:#fff;border:5px solid var(--blue);box-shadow:0 3px 10px rgba(37,99,235,.35);cursor:grab;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:15px;height:15px;border-radius:50%;background:#fff;border:5px solid var(--blue);
+    box-shadow:0 3px 10px rgba(37,99,235,.35);cursor:grab;
+  }
+  .ticks{position:relative;height:15px;margin-top:8px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .ticks span{position:absolute;top:0;white-space:nowrap;}
+  .step-readout{
+    margin-top:15px;padding:10px 12px;border-radius:12px;background:#f5f8ff;
+    font-size:12.5px;color:var(--muted);line-height:1.35;
+  }
+  .step-readout strong{color:var(--blue);font-size:17px;font-weight:850;margin-left:2px;}
+  .button-row{display:flex;gap:8px;margin-top:13px;}
+  .button-row button{
+    appearance:none;font:inherit;cursor:pointer;border-radius:11px;height:37px;padding:0 13px;
+    font-size:13px;font-weight:750;transition:transform .12s,background .15s;
+  }
+  .button-row button:active{transform:translateY(1px);}
+  #playBtn{flex:1;border:1px solid var(--blue);background:var(--blue);color:#fff;}
+  #playBtn:hover{background:#1d4ed8;}
+  #resetBtn{border:1px solid var(--line);background:#fff;color:var(--ink);}
+  #resetBtn:hover{background:#f7f4ed;}
+  .pop-toggle{
+    display:flex;align-items:center;gap:8px;margin-top:13px;font-size:12.5px;color:var(--muted);
+    cursor:pointer;user-select:none;
+  }
+  .pop-toggle input{accent-color:var(--orange);width:16px;height:16px;cursor:pointer;}
+  .insight-card{flex:1;padding:15px 18px 14px;background:linear-gradient(150deg,#fff 0%,#fff9f2 100%);display:flex;flex-direction:column;}
+  .insight-card p{margin:7px 0 0;font-size:15px;line-height:1.5;font-weight:650;color:var(--ink);}
+  .insight-card .tiny{margin-top:auto;padding-top:10px;font-size:11.5px;line-height:1.4;color:var(--muted);font-weight:500;}
+
+  /* ---------- slide 5 ---------- */
+  .pop-layout{display:grid;grid-template-columns:560px minmax(0,1fr);gap:20px;align-items:stretch;}
+  .pop-chart-card{padding:12px 14px 10px;display:flex;flex-direction:column;min-height:0;background:linear-gradient(160deg,#fff 0%,#f5f8ff 100%);}
+  .pop-chart-card canvas{margin:1px 0 2px;}
+  .pop-chart-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:auto;}
+  .pop-chart-legend .legend-item{gap:5px;}
+  .swatch{display:inline-block;width:19px;height:0;border-top:3px solid var(--blue);border-radius:2px;}
+  .pop-text{display:flex;flex-direction:column;gap:16px;min-width:0;}
+  .big-quote{
+    padding:4px 4px 0;font-size:25px;line-height:1.42;font-weight:800;letter-spacing:-.02em;
+  }
+  .big-quote span{color:var(--orange);}
+  .pop-cards{display:grid;grid-template-columns:1fr;gap:11px;margin-top:auto;}
+  .pop-item{
+    display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:center;
+    padding:13px 15px;border:1px solid var(--line);border-radius:17px;background:#fff;box-shadow:0 6px 18px rgba(20,33,61,.05);
+  }
+  .pop-item .badge{
+    display:flex;align-items:center;justify-content:center;text-align:center;min-height:42px;padding:6px 8px;
+    border-radius:12px;background:var(--blue-soft);color:var(--blue);font-size:12px;font-weight:850;line-height:1.25;
+  }
+  .pop-item.teal .badge{background:var(--teal-soft);color:var(--teal);}
+  .pop-item.sample .badge{background:linear-gradient(120deg,var(--blue),var(--teal) 55%,var(--violet));color:#fff;}
+  .pop-item.orange .badge{background:var(--orange-soft);color:var(--orange);}
+  .pop-item h3{margin:0;font-size:16px;letter-spacing:-.01em;}
+  .pop-item p{margin:3px 0 0;font-size:13px;line-height:1.42;color:var(--muted);}
+
+  /* ---------- slide 6 ---------- */
+  .layers-layout{display:grid;grid-template-columns:570px minmax(0,1fr);gap:26px;}
+  .layer-stack{display:flex;flex-direction:column;gap:7px;min-height:0;}
+  .layer-card{
+    display:grid;grid-template-columns:160px 170px 1fr;align-items:center;gap:10px;
+    padding:11px 15px 11px 17px;border-radius:18px;border:1px solid var(--line);background:#fff;
+    box-shadow:0 7px 20px rgba(20,33,61,.05);flex:1;min-height:0;
+  }
+  .layer-card.highlight{border-color:#fed7aa;background:linear-gradient(120deg,#fff 0%,#fff8f1 100%);}
+  .layer-num{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;line-height:1.3;}
+  .layer-num i{
+    flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--blue-soft);color:var(--blue);
+    display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:850;
+  }
+  .layer-card.highlight .layer-num i{background:var(--orange-soft);color:var(--orange);}
+  .layer-card svg{width:170px;height:82px;overflow:visible;}
+  .layer-caption{font-size:12.5px;line-height:1.4;color:var(--muted);}
+  .layer-caption b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:2px;}
+  .layer-arrow{font-size:11.5px;font-weight:800;color:#a89f8f;letter-spacing:.04em;padding-left:21px;line-height:1.15;}
+  .reinterpret-panel{padding-top:8px;display:flex;flex-direction:column;}
+  .reinterpret-panel h3{margin:9px 0 0;font-size:28px;line-height:1.38;letter-spacing:-.025em;font-weight:800;}
+  .reinterpret-panel h3 span{color:var(--orange);}
+  .bullet-list{list-style:none;padding:0;margin:21px 0 0;display:flex;flex-direction:column;gap:12px;}
+  .bullet-list li{position:relative;padding-left:20px;font-size:14.5px;line-height:1.5;color:#3d4960;}
+  .bullet-list li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--blue);}
+  .bullet-list li:nth-child(2)::before{background:var(--teal);}
+  .bullet-list li:nth-child(3)::before{background:var(--orange);}
+  .bullet-list b{color:var(--ink);}
+  .formula-strip{
+    margin-top:auto;padding:15px 17px;border-radius:16px;background:var(--ink);color:#dbe7f8;
+    font-size:14px;line-height:1.55;font-weight:600;
+  }
+  .formula-strip b{color:#fff;}
+  .formula-strip .arrow{color:#fdba74;font-weight:850;margin:0 5px;}
+
+  /* ---------- slide 7 ---------- */
+  .textbook-layout{display:grid;grid-template-columns:minmax(0,1fr) 398px;gap:20px;}
+  .textbook-chart-card{height:100%;}
+  .textbook-chart-card canvas{margin-top:4px;}
+  .textbook-legend{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:2px;font-size:12.5px;color:var(--muted);}
+  .textbook-legend .legend-item{gap:6px;}
+  .textbook-text{display:flex;flex-direction:column;gap:13px;min-height:0;}
+  .mini-stat-row{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .mini-stat{padding:13px 14px;border-radius:17px;border:1px solid var(--line);background:#fff;box-shadow:0 6px 18px rgba(20,33,61,.05);}
+  .mini-stat .label{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;}
+  .mini-stat .value{font-size:23px;font-weight:850;letter-spacing:-.03em;margin-top:4px;line-height:1;font-variant-numeric:tabular-nums;}
+  .mini-stat .sub{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.3;}
+  .mini-stat.orange .value{color:var(--orange);}
+  .mini-stat.violet .value{color:var(--violet);}
+  .reinterpret-card{padding:15px 17px;background:linear-gradient(150deg,#fff 0%,#fff9f2 100%);}
+  .reinterpret-card h3{margin:5px 0 0;font-size:16.5px;line-height:1.42;letter-spacing:-.01em;}
+  .reinterpret-card p{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--muted);}
+  .reinterpret-card p b{color:var(--ink);}
+  .textbook-points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px;}
+  .textbook-points li{position:relative;padding-left:19px;font-size:13.5px;line-height:1.48;color:#3d4960;}
+  .textbook-points li::before{content:"";position:absolute;left:2px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--orange);}
+  .model-note{margin-top:auto;padding:11px 14px;border-radius:14px;background:var(--ink);color:#dbe7f8;font-size:12.5px;line-height:1.45;}
+  .model-note b{color:#fdba74;}
+
+  /* ---------- slide 6: why population model ---------- */
+  .why-layout{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:20px;height:100%;}
+  .why-chart-card{height:100%;padding:13px 16px 12px;display:flex;flex-direction:column;min-height:0;}
+  .why-chart-card canvas{margin:1px 0 2px;}
+  .why-legend{display:flex;flex-wrap:wrap;gap:5px 15px;font-size:12px;color:var(--muted);line-height:1.3;}
+  .why-legend .legend-item{gap:6px;}
+  .why-side{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .median-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .median-box{
+    padding:12px 13px 11px;border-radius:17px;border:1px solid var(--line);background:#fff;
+    box-shadow:0 6px 18px rgba(20,33,61,.05);min-width:0;
+  }
+  .median-box.sample{border-color:#cfe0ff;background:linear-gradient(150deg,#fff 0%,#f3f8ff 100%);}
+  .median-box.pop{border-color:#fed7aa;background:linear-gradient(150deg,#fff 0%,#fff8f1 100%);}
+  .median-box .label{font-size:10.5px;font-weight:850;letter-spacing:.06em;color:var(--muted);line-height:1.25;}
+  .median-box .big{font-size:24px;font-weight:850;letter-spacing:-.03em;margin-top:5px;line-height:1;font-variant-numeric:tabular-nums;}
+  .median-box.sample .big{color:var(--blue);}
+  .median-box.pop .big{color:var(--orange);}
+  .median-box .desc{font-size:11px;color:var(--muted);line-height:1.35;margin-top:5px;}
+  .why-actions{display:flex;align-items:center;gap:11px;}
+  .why-actions button{
+    appearance:none;border:1px solid var(--blue);background:var(--blue);color:#fff;font:inherit;
+    font-size:12.5px;font-weight:750;height:35px;padding:0 13px;border-radius:10px;cursor:pointer;white-space:nowrap;
+    transition:background .15s,transform .12s;
+  }
+  .why-actions button:hover{background:#1d4ed8;}
+  .why-actions button:active{transform:translateY(1px);}
+  .why-actions span{font-size:11.3px;line-height:1.38;color:var(--muted);}
+  .why-cards{display:flex;flex-direction:column;gap:8px;}
+  .why-item{padding:10px 13px 10px;border-radius:15px;border:1px solid var(--line);background:#fff;}
+  .why-item h3{margin:0;font-size:13.8px;line-height:1.35;display:flex;align-items:center;gap:7px;}
+  .why-item h3 .dot{width:8px;height:8px;}
+  .why-item p{margin:4px 0 0;font-size:12px;line-height:1.48;color:var(--muted);}
+  .why-item p b{color:var(--ink);}
+  .why-bottom{margin-top:auto;padding:11px 13px;border-radius:15px;background:var(--ink);color:#dbe7f8;font-size:12.2px;line-height:1.48;}
+  .why-bottom b{color:#fdba74;}
+
+  /* ---------- slide 7: y-axis meaning shift ---------- */
+  .ymeaning{display:grid;grid-template-columns:1fr 68px 1fr;align-items:stretch;height:394px;}
+  .ymeaning .ycard{padding:14px 19px 11px;}
+  .ymeaning .ycard h3{font-size:20px;margin-top:5px;}
+  .ymeaning .ycard canvas{width:100%;height:auto;margin:5px 0 2px;}
+  .ymeaning .yformula{margin-top:14px;padding:14px 16px;}
+  .ymeaning .yformula strong{font-size:34px;}
+  .ymeaning .yformula.compact{
+    display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    margin-top:5px;padding:8px 13px 7px;border-radius:13px;
+  }
+  .ymeaning .yformula.compact strong{font-size:25px;}
+  .ymeaning .yformula.compact small{margin-top:0;font-size:11.5px;}
+  .ymeaning .ycard p{font-size:13px;line-height:1.5;margin:8px 0 0;}
+  .ymeaning .yfoot{padding-top:6px;font-size:10.7px;line-height:1.35;}
+  .ymeaning-vs{display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:850;color:#b8ad9b;}
+  .ycard{
+    padding:17px 18px 14px;border-radius:22px;border:1px solid var(--line);background:#fff;
+    box-shadow:0 8px 24px rgba(20,33,61,.06);display:flex;flex-direction:column;min-width:0;
+  }
+  .ycard.sample{background:linear-gradient(155deg,#fff 0%,#f2f7ff 100%);border-color:#cfe0ff;}
+  .ycard.model{background:linear-gradient(155deg,#fff 0%,#fff7ee 100%);border-color:#fed7aa;}
+  .ystep{font-size:10.5px;font-weight:850;letter-spacing:.09em;color:var(--blue);line-height:1.3;}
+  .ycard.model .ystep{color:var(--orange);}
+  .ycard h3{margin:7px 0 0;font-size:19px;line-height:1.3;letter-spacing:-.02em;}
+  .yformula{
+    margin-top:13px;padding:11px 13px 10px;border-radius:15px;background:#fff;border:1px solid #dce7ff;
+    line-height:1.2;
+  }
+  .ycard.model .yformula{border-color:#fcd9b5;}
+  .yformula strong{display:block;font-size:27px;font-weight:850;letter-spacing:-.03em;color:var(--blue);font-variant-numeric:tabular-nums;}
+  .ycard.model .yformula strong{color:var(--orange);}
+  .yformula small{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:5px;}
+  .ycard p{margin:12px 0 0;font-size:13px;line-height:1.55;color:#3d4960;}
+  .ycard p b{color:var(--ink);}
+  .yfoot{margin-top:auto;padding-top:9px;border-top:1px dashed var(--line);font-size:11px;line-height:1.4;color:var(--muted);font-weight:650;}
+  .y-conclusion{
+    margin-top:15px;padding:15px 19px;border-radius:19px;background:var(--ink);color:#dbe7f8;
+    display:grid;grid-template-columns:126px minmax(0,1fr);gap:14px;align-items:center;font-size:13px;line-height:1.52;
+  }
+  .y-conclusion .tagbox{
+    display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 8px;border-radius:13px;
+    background:rgba(253,186,116,.15);color:#fdba74;font-size:11.5px;font-weight:850;text-align:center;line-height:1.3;letter-spacing:.03em;
+  }
+  .y-conclusion h3{margin:0;color:#fff;font-size:16.5px;line-height:1.4;letter-spacing:-.01em;}
+  .y-conclusion h3 b{color:#fdba74;}
+  .y-conclusion p{margin:4px 0 0;font-size:12.3px;line-height:1.45;color:#b9c7dc;}
+
+  /* ---------- slide 10: summary & scored quick check ---------- */
+  .summary-layout{display:flex;flex-direction:column;gap:12px;height:100%;}
+  .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:0 0 auto;}
+  .takeaway{padding:15px 17px 14px;position:relative;overflow:hidden;min-height:146px;}
+  .takeaway .big-num{font-size:12px;font-weight:850;letter-spacing:.1em;color:var(--blue);}
+  .takeaway:nth-child(2) .big-num{color:var(--teal);}
+  .takeaway:nth-child(3) .big-num{color:var(--orange);}
+  .takeaway h3{margin:7px 0 0;font-size:19px;line-height:1.3;letter-spacing:-.02em;}
+  .takeaway p{margin:7px 0 0;font-size:13px;line-height:1.45;color:var(--muted);}
+  .takeaway .corner{position:absolute;right:-18px;bottom:-18px;width:82px;height:82px;border-radius:50%;background:var(--blue-soft);opacity:.7;}
+  .takeaway:nth-child(2) .corner{background:var(--teal-soft);}
+  .takeaway:nth-child(3) .corner{background:var(--orange-soft);}
+  .closing-strip{
+    flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:11px 18px;border-radius:15px;
+    background:var(--ink);color:#f8fafc;font-size:15px;font-weight:750;letter-spacing:-.01em;
+  }
+  .closing-strip .label{
+    flex:0 0 auto;padding:4px 10px;border-radius:999px;background:rgba(253,186,116,.16);
+    color:#fdba74;font-size:11px;font-weight:850;letter-spacing:.08em;
+  }
+  .closing-strip b{color:#fdba74;}
+  .quickcheck{padding:14px 16px 14px;flex:1;display:flex;flex-direction:column;min-height:0;}
+  .quickcheck .qc-title{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .quickcheck .qc-title h3{margin:0;font-size:16.5px;letter-spacing:-.01em;}
+  .qa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;flex:1;min-height:0;}
+  .qa-card{
+    border:1px solid var(--line);border-radius:14px;background:#fbfaf7;padding:10px 11px;
+    display:flex;flex-direction:column;gap:6px;min-height:0;
+  }
+  .qa-card .q-head{
+    display:flex;align-items:flex-start;gap:6px;font-size:12.5px;line-height:1.35;font-weight:750;color:var(--ink);
+  }
+  .qa-card .q-badge{
+    flex:0 0 auto;padding:2px 6px;border-radius:999px;background:var(--blue-soft);color:var(--blue);
+    font-size:10px;font-weight:850;
+  }
+  .qa-card.solved .q-badge{background:var(--teal-soft);color:var(--teal);}
+  .qa-opts{display:flex;flex-direction:column;gap:5px;}
+  .qa-opt{
+    appearance:none;width:100%;text-align:left;font:inherit;font-size:11.5px;line-height:1.3;font-weight:650;
+    padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);
+    cursor:pointer;transition:border-color .15s,background .15s;
+  }
+  .qa-opt:hover{border-color:var(--blue);background:#f5f8ff;}
+  .qa-opt.correct{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);font-weight:750;}
+  .qa-opt.wrong{border-color:var(--orange);background:var(--orange-soft);color:var(--orange);}
+  .qa-explain{
+    margin-top:auto;font-size:11px;line-height:1.35;color:var(--muted);padding-top:4px;
+    border-top:1px dashed var(--line);display:none;
+  }
+  .qa-explain.show{display:block;}
+  .qa-explain b{color:var(--ink);}
+
+  /* ---------- slide 11 appendix ---------- */
+  .appendix-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;}
+  .appendix-card{padding:21px 22px 20px;min-height:0;}
+  .appendix-card h3{margin:7px 0 0;font-size:22px;letter-spacing:-.015em;}
+  .appendix-card p{font-size:14px;line-height:1.6;color:#3d4960;margin:11px 0 0;}
+  .formula-box{margin:15px 0 0;padding:16px 17px;border-radius:15px;background:#f5f8ff;border:1px solid #dce7ff;font-size:14.5px;line-height:1.75;font-variant-numeric:tabular-nums;}
+  .formula-box .line{display:block;}
+  .formula-box b{color:var(--blue);}
+  .appendix-list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:10px;}
+  .appendix-list li{position:relative;padding-left:19px;font-size:13.3px;line-height:1.5;color:#3d4960;}
+  .appendix-list li::before{content:"";position:absolute;left:2px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--orange);}
+  .appendix-list b{color:var(--ink);}
+  .appendix-foot{margin-top:14px;padding:11px 14px;border-radius:14px;background:var(--ink);color:#dbe7f8;font-size:12.5px;line-height:1.5;}
+  .appendix-foot b{color:#fdba74;}
+  .appendix-bottom{
+    grid-column:1 / -1;margin-top:2px;padding:17px 20px;border-radius:20px;border:1px solid var(--line);
+    background:#fff;display:grid;grid-template-columns:106px repeat(3,1fr);gap:14px;align-items:stretch;
+    box-shadow:0 7px 20px rgba(20,33,61,.05);
+  }
+  .appendix-bottom .ab-title{
+    display:flex;align-items:center;justify-content:center;border-radius:13px;background:var(--ink);color:#fff;
+    font-size:12px;font-weight:850;letter-spacing:.08em;text-align:center;line-height:1.35;
+  }
+  .ab-item{padding:2px 4px;}
+  .ab-item .ab-tag{font-size:10.5px;font-weight:850;letter-spacing:.07em;color:var(--teal);}
+  .ab-item.warn .ab-tag{color:var(--orange);}
+  .ab-item p{margin:5px 0 0;font-size:12.7px;line-height:1.5;color:#3d4960;}
+  .ab-item p b{color:var(--ink);}
+
+  @media (prefers-reduced-motion:reduce){
+    .slide{transition:none;}
+    #progressBar{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress-track"><div id="progressBar"></div></div>
+
+  <div class="stage-wrap">
+    <div id="stage">
+
+      <!-- ============ 1. TITLE ============ -->
+      <section class="slide title-slide active" aria-label="封面">
+        <div class="title-top">
+          <span class="chapter-chip">F2 · Chapter 7</span>
+          <span>More about Statistical Charts</span>
+        </div>
+        <div class="title-main">
+          <div class="eyebrow">Cumulative Frequency Curve</div>
+          <h1>為甚麼 cumulative<br>frequency curve<br>會是<span>平滑</span>的？</h1>
+          <p class="title-sub">由 5 個人的「鋸齒」，一路走到全地球人的分布。</p>
+          <div class="title-tags">
+            <span>互動示範</span><span>拖動 sample size 觀察</span><span>互動答題計分（100 分）</span>
+          </div>
+        </div>
+        <div class="title-foot">← → 轉頁<span>·</span>F 全屏<span>·</span>第 2、4、6 頁互動探索（各 10 分）＋ 第 10 頁四題測驗（各 15 分）</div>
+        <svg class="title-art" viewBox="0 0 430 330" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="titleGlow" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#f97316"/>
+            </linearGradient>
+          </defs>
+          <g opacity=".35" stroke="#fff" stroke-width="1">
+            <path d="M20 280H410M20 220H410M20 160H410M20 100H410M20 40H410"/>
+            <path d="M20 280V30M85 280V30M150 280V30M215 280V30M280 280V30M345 280V30M410 280V30"/>
+          </g>
+          <path d="M28 276 H92 V226 H138 V168 H190 V126 H252 V78 H300 V40 H402" stroke="#7dd3fc" stroke-width="3.5" stroke-linejoin="round" opacity=".55"/>
+          <path d="M28 276 C95 276 138 264 182 206 S272 74 334 52 S380 40 402 40" stroke="url(#titleGlow)" stroke-width="6" stroke-linecap="round"/>
+          <g fill="#fff" stroke="#0c1730" stroke-width="3">
+            <circle cx="92" cy="226" r="7"/><circle cx="138" cy="168" r="7"/><circle cx="190" cy="126" r="7"/>
+            <circle cx="252" cy="78" r="7"/><circle cx="300" cy="40" r="7"/>
+          </g>
+          <circle cx="334" cy="52" r="10" fill="#fdba74" stroke="#0c1730" stroke-width="3"/>
+          <text x="36" y="318" fill="#9fb3d1" font-size="13" font-weight="700" font-family="Avenir Next, PingFang HK, sans-serif">N = 5 → N 變大 → population</text>
+        </svg>
+      </section>
+
+      <!-- ============ 2. N=5 ============ -->
+      <section class="slide" aria-label="N=5 的準確累積頻數圖">
+        <div class="slide-head">
+          <div class="eyebrow">01 · Start with a tiny sample</div>
+          <h2>N = 5：先看最誠實的那條線</h2>
+          <p class="sub">如果只有 5 個人，準確的 cumulative frequency curve 是怎樣的？</p>
+        </div>
+        <div class="slide-body n5-body">
+          <div class="t-monitor" aria-live="polite">
+            <div class="monitor-badge"><i></i>LIVE · +10 分</div>
+            <div class="monitor-equation">
+              <span>小於</span>
+              <b id="tReadout">51</b>
+              <span class="unit">分鐘</span>
+              <span>有</span>
+              <b id="nReadout" class="n-num">2</b>
+              <span>位選手</span>
+            </div>
+            <div class="monitor-note">拖動下面的 slider，<br>觀察 t 和累積頻數 N 的關係。</div>
+          </div>
+          <div class="n5-layout">
+            <div class="left-stack">
+              <div class="card sample-card">
+                <div class="card-kicker">5 位選手的完成時間</div>
+                <div class="times-row" id="timePills">
+                  <div class="time-pill" data-time="42">42<small>MIN</small></div>
+                  <div class="time-pill" data-time="50">50<small>MIN</small></div>
+                  <div class="time-pill" data-time="55">55<small>MIN</small></div>
+                  <div class="time-pill" data-time="62">62<small>MIN</small></div>
+                  <div class="time-pill" data-time="68">68<small>MIN</small></div>
+                </div>
+                <p class="ask">當完成時間 <b>小於 t</b>，該選手的方格會亮起。</p>
+              </div>
+              <div class="card cf-table-card">
+                <table class="cf-table" aria-label="N=5 cumulative frequency table">
+                  <thead><tr><th>Time t</th><th>Cumulative frequency</th><th>Why</th></tr></thead>
+                  <tbody id="cfTableBody">
+                    <tr><td>t &lt; 42</td><td>0</td><td class="muted">none yet</td></tr>
+                    <tr><td>42 ≤ t &lt; 50</td><td class="jump">1</td><td class="muted">42 min +1</td></tr>
+                    <tr><td>50 ≤ t &lt; 55</td><td class="jump">2</td><td class="muted">50 min +1</td></tr>
+                    <tr><td>55 ≤ t &lt; 62</td><td class="jump">3</td><td class="muted">55 min +1</td></tr>
+                    <tr><td>62 ≤ t &lt; 68</td><td class="jump">4</td><td class="muted">62 min +1</td></tr>
+                    <tr><td>t ≥ 68</td><td class="jump">5</td><td class="muted">68 min +1</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card chart-card n5-chart-card">
+              <div class="chart-title-row">
+                <span class="dot blue"></span>
+                <span>Exact cumulative frequency curve</span>
+                <span class="tag">N = 5</span>
+              </div>
+              <canvas id="n5Chart" aria-label="拖動 t 時，累積頻數在鋸齒線上的對應位置"></canvas>
+              <div class="t-slider-block">
+                <div class="t-slider-head">
+                  <span>拖動 <b>t</b>（完成時間）</span>
+                  <span class="t-current" id="tSliderVal">t = 51 分鐘</span>
+                </div>
+                <input id="tSlider" type="range" min="35" max="75" step="0.5" value="51" aria-label="時間 t">
+                <div class="t-ticks"><span>35</span><span>45</span><span>55</span><span>65</span><span>75</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. WHY SMOOTH? ============ -->
+      <section class="slide" aria-label="為甚麼課本曲線是平滑的">
+        <div class="slide-head">
+          <div class="eyebrow">02 · The puzzle</div>
+          <h2>但課本那條……為甚麼是平滑的？</h2>
+          <p class="sub">同一類數據，兩種畫法。哪一種才是「真」的？</p>
+        </div>
+        <div class="slide-body">
+          <div class="compare-row">
+            <div class="card compare-card sample">
+              <h3>Exact curve (N = 5)</h3>
+              <p class="desc">每次有人完成，累積頻數才由 0 → 1 → 2 → 3 → 4 → 5。</p>
+              <canvas id="compareStepChart" aria-label="N=5 exact cumulative frequency curve; at 51 minutes the cumulative frequency is 2"></canvas>
+              <div class="verdict">Exact description of these 5 people</div>
+            </div>
+            <div class="compare-q">？</div>
+            <div class="card compare-card book">
+              <h3>Textbook smooth curve</h3>
+              <p class="desc">同一批 5 個數據，但用平滑曲線連接。</p>
+              <canvas id="compareSmoothChart" aria-label="N=5 smooth cumulative frequency curve; at 51 minutes the cumulative frequency is about 2.2"></canvas>
+              <div class="verdict">Same data, but smoothed?</div>
+            </div>
+          </div>
+          <div class="big-question">
+            <div class="qmark">？</div>
+            <div>
+              <h3>同一個 t = 51：左邊是 <em>2 人</em>，右邊是 <em>約 2.2 人</em>。究竟哪一幅才是「正確」的？</h3>
+              <p>兩幅圖都聲稱描述同一批 5 個數據。為甚麼會不一樣？先不要急，把 N 放大，看看哪一種畫法會勝出。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. INTERACTIVE ============ -->
+      <section class="slide" aria-label="拖動 sample size 的互動圖">
+        <div class="slide-head compact">
+          <div class="eyebrow">03 · Drag the sample size</div>
+          <h2>把 N 放大：鋸齒會怎樣？</h2>
+        </div>
+        <div class="slide-body interactive-layout">
+          <div class="card chart-card interactive-chart-card">
+            <div class="legend">
+              <span class="legend-item"><i class="line-swatch"></i> Sample cumulative frequency</span>
+              <span class="legend-item hidden" id="popLegend"><i class="line-swatch orange"></i> Population cumulative frequency (expected for N people)</span>
+            </div>
+            <canvas id="interactiveChart"></canvas>
+            <div class="axis-note">Each jump = 1 person. The top of the y-axis is always N, so the curve always finishes at the same top height; as N grows, each step becomes a smaller fraction of the total height.</div>
+          </div>
+          <aside class="control-panel">
+            <div class="card slider-card">
+              <div class="control-head">
+                <div>
+                  <div class="eyebrow">Sample size · +10 分</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:3px;">把 N 調至 ≥ 100 觀察變化</div>
+                </div>
+                <div class="n-big"><span id="nValue">5</span><small>人</small></div>
+              </div>
+              <input id="nSlider" type="range" min="0" max="100" value="0" step="1" aria-label="Sample size N">
+              <div class="ticks">
+                <span style="left:0;">5</span>
+                <span style="left:23.1%;transform:translateX(-50%);">20</span>
+                <span style="left:50%;transform:translateX(-50%);">100</span>
+                <span style="left:76.86%;transform:translateX(-50%);">500</span>
+                <span style="left:100%;transform:translateX(-100%);">2000</span>
+              </div>
+              <div class="step-readout">Each jump =<strong id="stepPct">+1 person</strong></div>
+              <div class="button-row">
+                <button id="playBtn" type="button">▶ 自動播放</button>
+                <button id="resetBtn" type="button">重設 N = 5</button>
+              </div>
+              <label class="pop-toggle"><input type="checkbox" id="showPop"><span>Show population curve (+10 分)</span></label>
+            </div>
+            <div class="card insight-card">
+              <div class="eyebrow">觀察</div>
+              <p id="observation">仍然是明顯的樓梯：每一級就是 1 個人。</p>
+              <div class="tiny">小提示：切換幾個人不會令 N=5 的樓梯消失；要由 N 變大開始。</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ 5. POPULATION VS SAMPLE ============ -->
+      <section class="slide" aria-label="Population 與 sample">
+        <div class="slide-head">
+          <div class="eyebrow">04 · Where does the smoothness come from?</div>
+          <h2>由 5 個人，想像全地球所有人</h2>
+          <p class="sub">Population（總體）與 Sample（樣本）：統計就是隔着有限數據，去估計背後的分布。</p>
+        </div>
+        <div class="slide-body pop-layout">
+          <div class="card pop-chart-card">
+            <div class="chart-title-row">
+              <span class="dot orange"></span>
+              <span>3 samples (N = 5 each) vs <span style="color:var(--orange);">population</span></span>
+            </div>
+            <canvas id="samplesChart" aria-label="3 組各 5 人的累積頻數鋸齒圖，以及用 Statistics 箭嘴指住的 population 平滑曲線"></canvas>
+            <div class="pop-chart-legend">
+              <span class="legend-item"><i class="swatch" style="border-color:#2563eb;"></i>Sample A（N=5）</span>
+              <span class="legend-item"><i class="swatch" style="border-color:#0f766e;"></i>Sample B（N=5）</span>
+              <span class="legend-item"><i class="swatch" style="border-color:#7c3aed;"></i>Sample C（N=5）</span>
+              <span class="legend-item"><i class="line-swatch orange"></i>Population curve (per 5 people)</span>
+            </div>
+          </div>
+          <div class="pop-text">
+            <div class="big-quote">「我們不是只想描述這 3 組樣本，<br>而是想用它們，<br>去了解<span>全地球所有人</span>。」</div>
+            <div class="pop-cards">
+              <div class="pop-item orange">
+                <div class="badge">POPULATION<br>總體</div>
+                <div><h3 style="color:var(--orange);">全地球所有人</h3><p>背後有一個真實的完成時間分布，它是固定的，但我們不知道。</p></div>
+              </div>
+              <div class="pop-item sample">
+                <div class="badge">SAMPLE<br>樣本</div>
+                <div><h3>3 組樣本，每組 N = 5 人</h3><p>三條鋸齒線分別是 <b style="color:var(--blue);">Sample A</b>、<b style="color:var(--teal);">Sample B</b>、<b style="color:var(--violet);">Sample C</b>；再抽 5 個人，樓梯的位置又會不同。</p></div>
+              </div>
+              <div class="pop-item orange">
+                <div class="badge">STATISTICS<br>統計</div>
+                <div><h3>用有限的數據，估計背後的分布</h3><p>Statistics 的目標是箭嘴指住的 <b style="color:var(--orange);">population 曲線</b>：用樣本去估計它。</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 6. WHY POPULATION MODEL ============ -->
+      <section class="slide" aria-label="為甚麼要用 population 模型">
+        <div class="slide-head">
+          <div class="eyebrow">05 · Why a population model?</div>
+          <h2>為甚麼不直接看鋸齒線？</h2>
+          <p class="sub">鋸齒線沒有錯，但它只回答「這 5 個人」的問題；統計想回答的是「隨機抽 5 人」的問題。</p>
+        </div>
+        <div class="slide-body why-layout">
+          <div class="card why-chart-card">
+            <div class="chart-title-row">
+              <span class="dot blue"></span>
+              <span>Random sample of 5: sample staircase vs population curve</span>
+            </div>
+            <canvas id="whyChart" aria-label="每次抽 5 人的鋸齒線和固定的 population 平滑曲線對比"></canvas>
+            <div class="why-legend">
+              <span class="legend-item"><i class="line-swatch"></i> This random sample of 5 (staircase)</span>
+              <span class="legend-item"><i class="line-swatch orange"></i> Population cumulative frequency (expected for 5 people)</span>
+              <span class="legend-item"><span style="display:inline-block;width:22px;border-top:1.5px dashed #94a3b8;"></span> 2.5 people (median level)</span>
+            </div>
+          </div>
+          <aside class="why-side">
+            <div class="median-compare">
+              <div class="median-box sample">
+                <div class="label">樣本鋸齒線的 MEDIAN</div>
+                <div class="big"><span id="whySampleMedian">—</span><small style="font-size:11px;margin-left:3px;color:var(--muted);">分鐘</small></div>
+                <div class="desc">只是「今次這 5 個人」的 median</div>
+              </div>
+              <div class="median-box pop">
+                <div class="label">POPULATION 曲線的 MEDIAN</div>
+                <div class="big">60.0<small style="font-size:11px;margin-left:3px;color:var(--muted);">分鐘</small></div>
+                <div class="desc">典型 5 人樣本的 median 會圍繞這裡</div>
+              </div>
+            </div>
+            <div class="why-actions">
+              <button id="resampleBtn" type="button">↻ 再抽 5 人 (+10 分)</button>
+              <span>每次抽樣，藍色 median 都會跳；橙色 population median 不動。</span>
+            </div>
+            <div class="why-cards">
+              <div class="why-item">
+                <h3><span class="dot blue"></span>真實鋸齒線：這群人的 median</h3>
+                <p>它如實描述手上這個樣本；但<b>換一批 5 人，median 就不同</b>。它只答了「今次這 5 人怎樣」，沒有回答「再抽一次會怎樣」。</p>
+              </div>
+              <div class="why-item">
+                <h3><span class="dot orange"></span>Population curve：隨機 5 人的 median 最可能在哪裡</h3>
+                <p>它不是另一個樣本，而是<b>抽樣結果的中心／典型位置</b>。統計真正想估計的，正是這個 population 的 median。</p>
+              </div>
+            </div>
+            <div class="why-bottom">
+              <b>統計學的問題：</b>如果由 population 隨機抽 5 人，他們的 median 最可能是多少？——所以要建立 population 模型，而不是只畫手上那 5 人的鋸齒線。
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ 7. Y-AXIS MEANING SHIFT ============ -->
+      <section class="slide" aria-label="y 軸意義的轉變">
+        <div class="slide-head">
+          <div class="eyebrow">06 · What does the y-axis mean now?</div>
+          <h2>注意：y 軸的意思，其實變了</h2>
+          <p class="sub">直接比較第 3 頁兩幅圖：同一個 t = 51，左邊 y = 2，右邊 y ≈ 2.2，意思有甚麼不同？</p>
+        </div>
+        <div class="slide-body">
+          <div class="ymeaning">
+            <div class="ycard sample">
+              <div class="ystep">PAGE 3 · LEFT · EXACT STAIRCASE</div>
+              <h3>左邊：親手數到的人數</h3>
+              <canvas id="whyExactChart" aria-label="N=5 exact staircase, at t=51 cumulative frequency is 2"></canvas>
+              <div class="yformula compact">
+                <strong>y = 2 人</strong>
+                <small>at t = 51 分鐘</small>
+              </div>
+              <p>意思：這 5 個人之中，<b>確實有 2 人</b>在 51 分鐘前完成。</p>
+              <div class="yfoot">y 軸 = this sample 的實際累積頻數：數到幾多人，就是幾多人。</div>
+            </div>
+            <div class="ymeaning-vs">？</div>
+            <div class="ycard model">
+              <div class="ystep">PAGE 3 · RIGHT · TEXTBOOK SMOOTH CURVE</div>
+              <h3>右邊：每 5 人的預期人數</h3>
+              <canvas id="whySmoothChart" aria-label="N=5 smoothed textbook curve, at t=51 cumulative frequency is about 2.2"></canvas>
+              <div class="yformula compact">
+                <strong>y ≈ 2.2 人</strong>
+                <small>5 × 44% ≈ 2.2 人</small>
+              </div>
+              <p>不是有 2.2 個真人。它是 population 模型給出的累積比例約 44%，所以<b>每 5 人預期約 2.2 人</b>在 51 分鐘前完成。</p>
+              <div class="yfoot">y 軸 = population model 的預期累積頻數：不是實際數到的人數。</div>
+            </div>
+          </div>
+          <div class="y-conclusion">
+            <div class="tagbox">Y-AXIS<br>SHIFT</div>
+            <div>
+              <h3>左圖的 y 是「this sample 數到的人」；右圖的 y 是「<b>population 模型下，每 N 人預期有幾多人</b>」。</h3>
+              <p>右圖的 2.2 不是誤差，也不是另一組數據，而是模型預期值。課本 40 人圖同理：70.5 分鐘時 population 約 70% &lt; 70.5 分鐘 → 每 40 人預期 40 × 70% = 28 人。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 8. REINTERPRET ============ -->
+      <section class="slide" aria-label="重新理解課本的平滑曲線">
+        <div class="slide-head">
+          <div class="eyebrow">07 · Reinterpret the textbook curve</div>
+          <h2>所以，課本那條平滑曲線是甚麼？</h2>
+        </div>
+        <div class="slide-body layers-layout">
+          <div class="layer-stack">
+            <div class="layer-card">
+              <div class="layer-num"><i>1</i>N = 5 的樣本</div>
+              <svg viewBox="0 0 260 140" aria-hidden="true">
+                <line x1="15" y1="112" x2="245" y2="112" stroke="#d9d2c4" stroke-width="1.5"/>
+                <path d="M15 112 H50 V92 H85 V72 H120 V52 H155 V32 H190 V15 H245" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+              </svg>
+              <div class="layer-caption"><b>準確，但鋸齒</b>每一級都看得見：我們只有 5 個數據點。</div>
+            </div>
+            <div class="layer-arrow">N 變大 ↓</div>
+            <div class="layer-card">
+              <div class="layer-num"><i>2</i>N 很大的樣本</div>
+              <svg viewBox="0 0 260 140" aria-hidden="true">
+                <line x1="15" y1="112" x2="245" y2="112" stroke="#d9d2c4" stroke-width="1.5"/>
+                <path class="mini-fine" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+              </svg>
+              <div class="layer-caption"><b>梯級變矮、變密</b>形狀越來越清楚，開始像一條光滑的 S 形曲線。</div>
+            </div>
+            <div class="layer-arrow">趨近 ↓</div>
+            <div class="layer-card highlight">
+              <div class="layer-num"><i>3</i>POPULATION 的累積分布</div>
+              <svg viewBox="0 0 260 140" aria-hidden="true">
+                <line x1="15" y1="112" x2="245" y2="112" stroke="#e2d8c9" stroke-width="1.5"/>
+                <path d="M15 112 C48 112 72 107 100 86 S150 32 184 20 S222 11 245 11" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="7 6"/>
+              </svg>
+              <div class="layer-caption"><b>平滑曲線：我們想估計的對象</b>不是另一組數據，而是背後 population 累積分布的近似。</div>
+            </div>
+          </div>
+          <div class="reinterpret-panel">
+            <div class="eyebrow">The big idea</div>
+            <h3>課本的平滑曲線，<br>不是「另一組數據」，<br>而是對 population 分布的<span>近似</span>。</h3>
+            <ul class="bullet-list">
+              <li><b>N = 5 的梯級</b>：如實反映樣本中每一個人的位置。</li>
+              <li><b>N 越大</b>：梯級越來越密，樣本的累積分布越來越穩定。</li>
+              <li><b>課本曲線</b>：把累積分布平滑化，用來估計背後的 population；所以它會經過「約 2.2 人」的高度，但這只是模型上的估計。</li>
+            </ul>
+            <div class="formula-strip">
+              <b>累積頻數 ÷ N = 累積比例</b><br>
+              N 越大 <span class="arrow">→</span> 累積比例越接近 population 的累積分布。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 9. TEXTBOOK 40 ============ -->
+      <section class="slide" aria-label="回到課本的 40 位選手">
+        <div class="slide-head">
+          <div class="eyebrow">08 · Back to the textbook</div>
+          <h2>回到課本：40 位選手的平滑曲線</h2>
+          <p class="sub">把剛才的想法放回 Chapter 7 的例子：我們仍然可以讀中位數、百分位，但知道它們是「模型給出的估計」。</p>
+        </div>
+        <div class="slide-body textbook-layout">
+          <div class="card chart-card textbook-chart-card">
+            <div class="chart-title-row">
+              <span class="dot blue"></span>
+              <span>Finishing times of 40 players in a game</span>
+            </div>
+            <canvas id="textbookChart"></canvas>
+            <div class="textbook-legend">
+              <span class="legend-item"><i class="line-swatch thin"></i> Smoothed cumulative frequency curve</span>
+              <span class="legend-item"><span class="dot" style="background:#14213d;width:7px;height:7px;"></span> Cumulative frequency at class boundaries</span>
+              <span class="legend-item"><span class="dot orange" style="width:8px;height:8px;"></span> Median: 20 people → 64.5 min</span>
+              <span class="legend-item"><span class="dot violet" style="width:8px;height:8px;"></span> 75th percentile: 30 people → 72.5 min</span>
+            </div>
+          </div>
+          <div class="textbook-text">
+            <div class="mini-stat-row">
+              <div class="mini-stat orange">
+                <div class="label">Median · 50%</div>
+                <div class="value">64.5 分鐘</div>
+                <div class="sub">對應 20 人（40 × 50%）</div>
+              </div>
+              <div class="mini-stat violet">
+                <div class="label">75th percentile</div>
+                <div class="value">72.5 分鐘</div>
+                <div class="sub">對應 30 人（40 × 75%）</div>
+              </div>
+            </div>
+            <div class="card reinterpret-card">
+              <span class="tag orange">Reinterpret</span>
+              <h3>由圖讀出的 64.5 分鐘，不是某位選手「剛好」在那一刻完成。</h3>
+              <p>它是把樣本的累積分布平滑化之後，<b>模型估計出來的中位數</b>；同樣，72.5 分鐘也是模型估計的第 75 百分位。</p>
+            </div>
+            <ul class="textbook-points">
+              <li>課本只給了分組資料，不是每個人的精確完成時間。</li>
+              <li>把累積點平滑連起來，是假設背後有一個連續的 population 分布。</li>
+              <li>在分組邊界上，累積頻數仍然是整數：0, 2, 8, 15, 28, 36, 40。</li>
+              <li>邊界之間的平滑曲線，負責「填補」我們看不見的分布形狀。</li>
+            </ul>
+            <div class="model-note"><b>記住：</b>平滑曲線上的「人數」要讀成「每 40 人預期有幾多人」；它是 population 模型，不是這 40 人的原始點數。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 10. SUMMARY & SCORED QUICK CHECK ============ -->
+      <section class="slide" aria-label="總結與快問快答">
+        <div class="slide-head">
+          <div class="eyebrow">09 · Take it away</div>
+          <h2>帶走三句話，再答四題計分</h2>
+        </div>
+        <div class="slide-body summary-layout">
+          <div class="summary-grid">
+            <div class="card takeaway">
+              <div class="big-num">01 · SAMPLE</div>
+              <h3>真實樣本是跳躍的</h3>
+              <p>每一次有人完成，累積頻數才 +1 人。N = 5 的時候，樓梯的每一級都很高（= 20%）。</p>
+              <div class="corner"></div>
+            </div>
+            <div class="card takeaway">
+              <div class="big-num">02 · LIMIT</div>
+              <h3>N 越大，梯級越細、越密</h3>
+              <p>每一級 = 1/N。樣本越大，樣本的累積百分比越穩定，越接近背後 population 的累積分布。</p>
+              <div class="corner"></div>
+            </div>
+            <div class="card takeaway">
+              <div class="big-num">03 · MODEL</div>
+              <h3>平滑曲線是對總體的近似</h3>
+              <p>它回答「隨機抽 5 人，median 最可能在哪裡」，y 軸亦變成「每 N 人的預期人數」。</p>
+              <div class="corner"></div>
+            </div>
+          </div>
+          <div class="closing-strip">
+            <span class="label">ONE LINE</span>
+            <span>鋸齒是<b>這群人的真相</b>；平滑曲線是<b>對「隨機抽 5 人」的模型估計</b>。</span>
+          </div>
+          <div class="card quickcheck">
+            <div class="qc-title">
+              <h3>Quick check · 互動計分題（每題 15 分，共 60 分）</h3>
+              <span class="tag">作答後即時記錄到老師成績表</span>
+            </div>
+            <div class="qa-grid">
+              <div class="qa-card" data-qid="slide10-q1" data-qtitle="Q1：N=5 時累積頻數可以是 2.2 人嗎？" data-correct="no">
+                <div class="q-head"><span class="q-badge">Q1 · 15分</span><span>N = 5 時，累積頻數可以是 2.2 人嗎？</span></div>
+                <div class="qa-opts">
+                  <button class="qa-opt" type="button" data-val="yes" data-label="可以，代表第 2 至 3 人之間">可以，代表第 2 至 3 人之間</button>
+                  <button class="qa-opt" type="button" data-val="no" data-label="不可以，累積頻數一定是整數">不可以，累積頻數一定是整數</button>
+                  <button class="qa-opt" type="button" data-val="even" data-label="只有 N 是雙數才可以">只有 N 是雙數才可以</button>
+                </div>
+                <div class="qa-explain"><b>不可以。</b>樣本累積頻數必為整數；「2.2 人」只是平滑模型中的預期高度。</div>
+              </div>
+
+              <div class="qa-card" data-qid="slide10-q2" data-qtitle="Q2：N 由 5 加到 500，甚麼變與不變？" data-correct="sample-changes">
+                <div class="q-head"><span class="q-badge">Q2 · 15分</span><span>N 由 5 加到 500，甚麼變了？甚麼不變？</span></div>
+                <div class="qa-opts">
+                  <button class="qa-opt" type="button" data-val="pop-changes" data-label="population 變了，梯級不變">population 變了，梯級不變</button>
+                  <button class="qa-opt" type="button" data-val="sample-changes" data-label="梯級變細變穩；population 分布不變">梯級變細變穩；population 分布不變</button>
+                  <button class="qa-opt" type="button" data-val="both" data-label="兩者都會改變">兩者都會改變</button>
+                </div>
+                <div class="qa-explain"><b>變：</b>樣本梯級變細變穩。<br><b>不變：</b>背後 population 的真實分布。</div>
+              </div>
+
+              <div class="qa-card" data-qid="slide10-q3" data-qtitle="Q3：平滑曲線 y = 28 人（每 40 人）的意思" data-correct="expected">
+                <div class="q-head"><span class="q-badge">Q3 · 15分</span><span>平滑曲線上「y = 28 人（每 40 人）」是甚麼意思？</span></div>
+                <div class="qa-opts">
+                  <button class="qa-opt" type="button" data-val="exact28" data-label="第 28 位選手剛好完成">第 28 位選手剛好完成</button>
+                  <button class="qa-opt" type="button" data-val="expected" data-label="模型預期每 40 人約有 28 人小於 t">模型預期每 40 人約有 28 人小於 t</button>
+                  <button class="qa-opt" type="button" data-val="add28" data-label="再數多 28 個人">再數多 28 個人</button>
+                </div>
+                <div class="qa-explain">意指 population 中約 70% &lt; t，所以<b>每 40 人預期約 28 人</b> &lt; t。</div>
+              </div>
+
+              <div class="qa-card" data-qid="slide10-q4" data-qtitle="Q4 追問：N 大十倍時最後一格（100%）高度變化" data-correct="same">
+                <div class="q-head"><span class="q-badge">Q4 · 15分</span><span>追問：N 大十倍，最後一格（100%）會變高、變矮定不變？</span></div>
+                <div class="qa-opts">
+                  <button class="qa-opt" type="button" data-val="taller" data-label="變高十倍">變高十倍</button>
+                  <button class="qa-opt" type="button" data-val="shorter" data-label="變矮十倍">變矮十倍</button>
+                  <button class="qa-opt" type="button" data-val="same" data-label="在累積比例／百分比下保持不變">在累積比例／百分比下保持不變</button>
+                </div>
+                <div class="qa-explain"><b>保持不變：</b>以百分比／比例（÷ N）計算，頂點永遠是 100%（全部樣本）。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 11. TEACHER APPENDIX ============ -->
+      <section class="slide" aria-label="教師備註">
+        <div class="slide-head">
+          <div class="eyebrow">Appendix · Teacher note（可略）</div>
+          <h2>把概念說得更準確：極限取的是「比例」</h2>
+        </div>
+        <div class="slide-body appendix-layout">
+          <div class="card appendix-card">
+            <h3>為甚麼是 scaled percentile？</h3>
+            <p>樣本累積百分比本身就是「累積分布」的估計；百分位數是它的反函數。</p>
+            <div class="formula-box">
+              <span class="line">F<sub>N</sub>(x) = # { X<sub>i</sub> ≤ x } ÷ N</span>
+              <span class="line">Cumulative frequency at x = N · F<sub>N</sub>(x)</span>
+              <span class="line">Percentage axis = 100 · F<sub>N</sub>(x)</span>
+              <span class="line">N → ∞： F<sub>N</sub>(x) → F(x) = P(X ≤ x)</span>
+              <span class="line"><b>第 p 百分位 = F<sup>−1</sup>(p / 100)</b></span>
+            </div>
+            <p>所以「100% = N」只是 y 軸的縮放；真正會收斂的是除以 N 之後的比例。未除以 N 的累積頻數會隨 N 變大，本身沒有有限極限。</p>
+          </div>
+          <div class="card appendix-card">
+            <h3>平滑不是自動發生的</h3>
+            <ul class="appendix-list">
+              <li><b>連續 population：</b>極限累積分布可以是平滑的 S 形曲線。</li>
+              <li><b>離散 population：</b>即使 N → ∞，極限累積分布仍然是梯級狀；N 大只是把梯級變密。</li>
+              <li><b>課本的曲線：</b>由分組資料繪製，本身已包含插值／平滑；它是對 population 累積分布的模型估計。</li>
+              <li><b>由圖讀出的百分位：</b>是模型估計值，會因平滑方法略有差異；考試按圖讀取即可。</li>
+            </ul>
+            <div class="appendix-foot"><b>教學提醒：</b>不要說「累積頻數本身不是離散的」；更準確的說法是：<b>累積頻數是整數，但平滑曲線把累積比例連續化，並用它估計 population 的累積分布。</b></div>
+          </div>
+          <div class="appendix-bottom">
+            <div class="ab-title">課堂<br>用語</div>
+            <div class="ab-item">
+              <div class="ab-tag">可以這樣說</div>
+              <p>「呢條樓梯係我哋 5 個人嘅真相；平滑曲線係我哋對背後 population 嘅<b>估計</b>。」</p>
+            </div>
+            <div class="ab-item warn">
+              <div class="ab-tag">避免這樣說</div>
+              <p>「Cumulative frequency 唔係整數。」<br>這樣會混淆「原始數據」和「平滑後的模型」。</p>
+            </div>
+            <div class="ab-item">
+              <div class="ab-tag">更準確的說法</div>
+              <p>「累積頻數是整數；平滑曲線將<b>累積比例</b>連續化，用來估計 population 的累積分布。」</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="controls" aria-label="投影片控制">
+    <div class="ctrl-nav">
+      <button id="prevBtn" type="button" aria-label="上一頁">← 上一頁</button>
+      <span class="page-label" id="pageLabel">1 / 11</span>
+      <button id="nextBtn" type="button" aria-label="下一頁">下一頁 →</button>
+      <button id="fullBtn" type="button" aria-label="全屏">⛶</button>
+    </div>
+    <span class="spacer"></span>
+    <span class="key-hint">快捷鍵 <span class="hint-key">←</span><span class="hint-key">→</span></span>
+  </nav>
+</div>
+
+<script src="/js/classroom.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     Classroom SDK (4 exploration tasks x 10 pts + 4 quiz x 15 pts = 100 pts)
+  ========================================================= */
+  const LESSON_ID = "f2-ch7-cumulative-frequency";
+  const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
+    lessonId: LESSON_ID,
+    maxScore: 100,
+    totalItems: 8,
+    promptOnLoad: false,
+    onRestore(items) {
+      for (const item of items) {
+        const card = document.querySelector(`.qa-card[data-qid="${item.item_id}"]`);
+        if (!card) continue;
+        const btns = Array.from(card.querySelectorAll(".qa-opt"));
+        const match = btns.find((b) => b.dataset.label === item.response_value);
+        if (match) {
+          applyQuizVisual(card, match, Number(item.is_correct) === 1);
+        }
+      }
+    }
+  }) : null;
+
+  function applyQuizVisual(card, btn, isCorrect) {
+    card.querySelectorAll(".qa-opt").forEach((b) => b.classList.remove("correct", "wrong"));
+    btn.classList.add(isCorrect ? "correct" : "wrong");
+    card.classList.toggle("solved", isCorrect);
+    const explain = card.querySelector(".qa-explain");
+    if (explain) {
+      explain.classList.toggle("show", isCorrect);
+    }
+  }
+
+  /* =========================================================
+     Slide navigation + fit-to-screen
+  ========================================================= */
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const pageLabel = document.getElementById('pageLabel');
+  const progressBar = document.getElementById('progressBar');
+  let index = 0;
+
+  const stageWrap = document.querySelector('.stage-wrap');
+  const prevNavBtn = document.getElementById('prevBtn');
+  const nextNavBtn = document.getElementById('nextBtn');
+  const fullBtn = document.getElementById('fullBtn');
+
+  function fitStage(){
+    const w = stageWrap.clientWidth, h = stageWrap.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.min(w / 1280, h / 720) * 0.985;
+    stage.style.transform = 'scale(' + scale + ')';
+  }
+
+  function goTo(n){
+    index = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle('active', i === index));
+    pageLabel.textContent = (index + 1) + ' / ' + slides.length;
+    progressBar.style.width = ((index + 1) / slides.length * 100) + '%';
+    prevNavBtn.disabled = index === 0;
+    nextNavBtn.disabled = index === slides.length - 1;
+  }
+
+  prevNavBtn.addEventListener('click', () => goTo(index - 1));
+  nextNavBtn.addEventListener('click', () => goTo(index + 1));
+  if (fullBtn) {
+    if (!document.documentElement.requestFullscreen) {
+      fullBtn.style.display = 'none';
+    } else {
+      fullBtn.addEventListener('click', toggleFullscreen);
+    }
+  }
+
+  let touchStartX = 0, touchStartY = 0, touchIgnore = false;
+  stageWrap.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { touchIgnore = true; return; }
+    const t = e.target;
+    touchIgnore = Boolean(t && t.closest('input, select, textarea, button, summary, .qa-opt'));
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stageWrap.addEventListener('touchend', (e) => {
+    if (touchIgnore || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      goTo(dx < 0 ? index + 1 : index - 1);
+    }
+  }, { passive: true });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(fitStage).observe(stageWrap);
+  }
+
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if(document.exitFullscreen){
+      document.exitFullscreen();
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    const inputType = (e.target && e.target.type) || '';
+    if((tag === 'INPUT' && inputType !== 'checkbox') || tag === 'TEXTAREA') return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){
+      if(e.key === ' ' && (tag === 'SUMMARY' || tag === 'BUTTON' || tag === 'INPUT')) return;
+      e.preventDefault(); goTo(index + 1);
+    } else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){
+      e.preventDefault(); goTo(index - 1);
+    } else if(e.key === 'Home'){ e.preventDefault(); goTo(0); }
+    else if(e.key === 'End'){ e.preventDefault(); goTo(slides.length - 1); }
+    else if(e.key === 'f' || e.key === 'F'){ e.preventDefault(); toggleFullscreen(); }
+  });
+
+  window.addEventListener('resize', fitStage);
+  fitStage();
+  goTo(0);
+
+  /* =========================================================
+     Shared chart helpers
+  ========================================================= */
+  const C = {
+    ink:'#14213d', muted:'#647084', lightMuted:'#94a3b8',
+    grid:'#ebe5da', gridStrong:'#d7cfc0', axis:'#a9a091',
+    blue:'#2563eb', orange:'#ea580c', teal:'#0f766e', violet:'#7c3aed',
+    plotBg:'#fcfbf8'
+  };
+  const FONT = '"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif';
+
+  function prepareCanvas(canvas, W, H){
+    const dpr = 2;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    return ctx;
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawFrame(ctx, W, H, m, o){
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const X = v => m.l + (v - o.xMin) / (o.xMax - o.xMin) * pw;
+    const Y = v => m.t + (1 - (v - o.yMin) / (o.yMax - o.yMin)) * ph;
+
+    ctx.fillStyle = o.plotBg || C.plotBg;
+    ctx.fillRect(m.l, m.t, pw, ph);
+
+    ctx.font = '600 13px ' + FONT;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    o.yTicks.forEach(v => {
+      const y = Math.round(Y(v)) + .5;
+      ctx.beginPath();
+      ctx.strokeStyle = (o.yGridStrong && o.yGridStrong.indexOf(v) !== -1) ? C.gridStrong : (o.grid || C.grid);
+      ctx.lineWidth = 1;
+      ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y);
+      ctx.stroke();
+      ctx.fillStyle = C.muted;
+      ctx.fillText((o.yFmt ? o.yFmt(v) : String(v)), m.l - 10, Y(v));
+    });
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    o.xTicks.forEach(v => {
+      const x = Math.round(X(v)) + .5;
+      ctx.beginPath();
+      ctx.strokeStyle = o.grid || C.grid;
+      ctx.lineWidth = 1;
+      ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph);
+      ctx.stroke();
+      ctx.fillStyle = C.muted;
+      ctx.fillText((o.xFmt ? o.xFmt(v) : String(v)), X(v), m.t + ph + 14);
+    });
+
+    ctx.beginPath();
+    ctx.strokeStyle = C.axis;
+    ctx.lineWidth = 1.4;
+    ctx.moveTo(m.l + .5, m.t); ctx.lineTo(m.l + .5, m.t + ph + .5); ctx.lineTo(m.l + pw, m.t + ph + .5);
+    ctx.stroke();
+
+    if(o.rightTicks){
+      ctx.font = '750 12px ' + FONT;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      o.rightTicks.forEach(v => {
+        ctx.fillStyle = o.rightColor || C.orange;
+        ctx.fillText(o.rightFmt ? o.rightFmt(v) : String(v), m.l + pw + 10, Y(v));
+      });
+    }
+
+    ctx.fillStyle = C.muted;
+    ctx.font = '650 13px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(o.xLabel || '', m.l + pw / 2, H - 8);
+
+    ctx.save();
+    ctx.translate(25, m.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(o.yLabel || '', 0, 0);
+    ctx.restore();
+
+    return {X, Y, pw, ph};
+  }
+
+  function drawStep(ctx, data, map, o){
+    const N = data.length;
+    const X = map.X, Y = map.Y;
+    const xMin = o.xMin, xMax = o.xMax;
+    const stepScale = o.stepScale || 1;
+    let count = 0;
+    ctx.beginPath();
+    ctx.strokeStyle = o.color || C.blue;
+    ctx.lineWidth = o.lineWidth || 2.6;
+    ctx.setLineDash([]);
+    ctx.moveTo(X(xMin), Y(0));
+    for(let i = 0; i < N; i++){
+      const t = data[i];
+      if(t > xMax) break;
+      if(t < xMin){ count = i + 1; continue; }
+      ctx.lineTo(X(t), Y(count * stepScale));
+      count = i + 1;
+      ctx.lineTo(X(t), Y(count * stepScale));
+    }
+    ctx.lineTo(X(xMax), Y(count * stepScale));
+    ctx.stroke();
+
+    if(o.dots && N <= (o.maxDots || 12)){
+      for(let i = 0; i < N; i++){
+        const t = data[i];
+        if(t < xMin || t > xMax) continue;
+        ctx.beginPath();
+        ctx.arc(X(t), Y((i + 1) * stepScale), 4, 0, Math.PI * 2);
+        ctx.fillStyle = o.color || C.blue;
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+      }
+    }
+  }
+
+  function erf(x){
+    const sign = x < 0 ? -1 : 1;
+    x = Math.abs(x);
+    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741,
+          a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+    const t = 1 / (1 + p * x);
+    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+    return sign * y;
+  }
+  function normalCdf(x, mu, sd){
+    return 0.5 * (1 + erf((x - mu) / (sd * Math.SQRT2)));
+  }
+
+  /* =========================================================
+     Slide 2: exact N=5 staircase + interactive t slider
+  ========================================================= */
+  const N5_TIMES = [42, 50, 55, 62, 68];
+
+  function fmtT(t){
+    return Math.abs(t - Math.round(t)) < 1e-9 ? String(Math.round(t)) : t.toFixed(1);
+  }
+
+  function drawN5Chart(tVal, count){
+    const canvas = document.getElementById('n5Chart');
+    if(!canvas) return;
+    const W = 760, H = 340;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:60, r:18, t:14, b:50};
+    const o = {
+      xMin:35, xMax:75, yMin:0, yMax:5,
+      xTicks:[35,40,45,50,55,60,65,70,75],
+      yTicks:[0,1,2,3,4,5],
+      xLabel:'Time t (min)',
+      yLabel:'Cumulative frequency'
+    };
+    const map = drawFrame(ctx, W, H, m, o);
+    drawStep(ctx, N5_TIMES, map, {
+      xMin:o.xMin, xMax:o.xMax, dots:true, color:C.blue, lineWidth:3.1, maxDots:5
+    });
+
+    const X = map.X, Y = map.Y;
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = C.orange;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if(count > 0){
+      ctx.moveTo(X(tVal), Y(0)); ctx.lineTo(X(tVal), Y(count));
+      ctx.moveTo(X(o.xMin) + 1, Y(count)); ctx.lineTo(X(tVal), Y(count));
+    } else {
+      ctx.moveTo(X(tVal), Y(0)); ctx.lineTo(X(tVal), Y(0.12));
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(X(tVal), Y(count), 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = C.orange;
+    ctx.fill();
+    ctx.lineWidth = 2.4; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+    const text = 't = ' + fmtT(tVal) + ' → ' + count;
+    ctx.font = '750 13px ' + FONT;
+    const tw = ctx.measureText(text).width;
+    const boxX = X(36), boxY = Y(4.82);
+    roundRect(ctx, boxX, boxY, tw + 22, 29, 10);
+    ctx.fillStyle = '#fff7ed'; ctx.fill();
+    ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = C.orange; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, boxX + 11, boxY + 14.5);
+  }
+
+  function updateN5(tVal){
+    const count = N5_TIMES.filter(v => v < tVal).length;
+    const tStr = fmtT(tVal);
+
+    const tReadout = document.getElementById('tReadout');
+    const nReadout = document.getElementById('nReadout');
+    const tSliderVal = document.getElementById('tSliderVal');
+    if(tReadout) tReadout.textContent = tStr;
+    if(nReadout) nReadout.textContent = count;
+    if(tSliderVal) tSliderVal.textContent = 't = ' + tStr + ' 分鐘';
+
+    document.querySelectorAll('#timePills .time-pill').forEach(p => {
+      p.classList.toggle('active', +p.dataset.time < tVal);
+    });
+    document.querySelectorAll('#cfTableBody tr').forEach((row, i) => {
+      row.classList.toggle('active', i === count);
+    });
+
+    const slider = document.getElementById('tSlider');
+    if(slider) slider.style.setProperty('--pct', ((tVal - 35) / (75 - 35) * 100) + '%');
+
+    drawN5Chart(tVal, count);
+    return count;
+  }
+
+  const tSliderEl = document.getElementById('tSlider');
+  if(tSliderEl){
+    tSliderEl.addEventListener('input', () => updateN5(+tSliderEl.value));
+    tSliderEl.addEventListener('change', () => {
+      const tVal = +tSliderEl.value;
+      const count = N5_TIMES.filter(v => v < tVal).length;
+      if (classroom) {
+        classroom.submit({
+          itemId: 'slide2-t-slider',
+          itemTitle: '第 2 頁：拖動時間 t 觀察累積頻數',
+          itemType: 'explore',
+          responseValue: `t=${fmtT(tVal)} 分鐘 → N=${count} 人`,
+          isCorrect: null,
+          pointsAwarded: 10,
+          maxPoints: 10,
+          promptIfMissing: true
+        });
+      }
+    });
+  }
+
+  /* =========================================================
+     Slide 3: same N=5 data, exact staircase vs smooth curve
+  ========================================================= */
+  function drawCompareCharts(){
+    const W = 520, H = 240;
+    const m = {l:48, r:13, t:13, b:50};
+    const o = {
+      xMin:35, xMax:75, yMin:0, yMax:5,
+      xTicks:[35,40,45,50,55,60,65,70,75],
+      yTicks:[0,1,2,3,4,5],
+      xLabel:'Time t (min)',
+      yLabel:'Cumulative frequency'
+    };
+    const data = [42,50,55,62,68];
+
+    function drawFiftyOne(ctx, map, yVal, label){
+      const X = map.X, Y = map.Y;
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.orange;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(X(51), Y(0)); ctx.lineTo(X(51), Y(yVal)); ctx.lineTo(X(o.xMin) + 1, Y(yVal));
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(X(51), Y(yVal), 5.3, 0, Math.PI * 2);
+      ctx.fillStyle = C.orange; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+      const text = label;
+      ctx.font = '750 12px ' + FONT;
+      const tw = ctx.measureText(text).width;
+      const bx = X(35.4), by = Y(4.82);
+      roundRect(ctx, bx, by, tw + 20, 27, 10);
+      ctx.fillStyle = '#fff7ed'; ctx.fill();
+      ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 1.1; ctx.stroke();
+      ctx.fillStyle = C.orange;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + 10, by + 13.5);
+    }
+
+    const stepCanvas = document.getElementById('compareStepChart');
+    if(stepCanvas){
+      const ctx = prepareCanvas(stepCanvas, W, H);
+      const map = drawFrame(ctx, W, H, m, o);
+      drawStep(ctx, data, map, {
+        xMin:o.xMin, xMax:o.xMax, dots:true, maxDots:5,
+        color:C.blue, lineWidth:2.9
+      });
+      drawFiftyOne(ctx, map, 2, 't = 51: 2');
+    }
+
+    const smoothCanvas = document.getElementById('compareSmoothChart');
+    if(smoothCanvas){
+      const ctx = prepareCanvas(smoothCanvas, W, H);
+      const map = drawFrame(ctx, W, H, m, o);
+      const X = map.X, Y = map.Y;
+      const pts = [[35,0],[42,1],[50,2],[55,3],[62,4],[68,5],[75,5]];
+
+      const n = pts.length;
+      const h = [], d = [], tan = new Array(n).fill(0);
+      for(let i = 0; i < n - 1; i++){
+        h[i] = pts[i + 1][0] - pts[i][0];
+        d[i] = (pts[i + 1][1] - pts[i][1]) / h[i];
+      }
+      for(let i = 1; i < n - 1; i++){
+        if(d[i - 1] * d[i] <= 0){
+          tan[i] = 0;
+        } else {
+          const w1 = 2 * h[i] + h[i - 1];
+          const w2 = h[i] + 2 * h[i - 1];
+          tan[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+        }
+      }
+      tan[0] = 0;
+      tan[n - 1] = 0;
+
+      ctx.beginPath();
+      ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+      for(let i = 0; i < n - 1; i++){
+        const dx = X(pts[i + 1][0]) - X(pts[i][0]);
+        const cp1x = X(pts[i][0]) + dx / 3;
+        const cp1y = Y(pts[i][1] + tan[i] * h[i] / 3);
+        const cp2x = X(pts[i + 1][0]) - dx / 3;
+        const cp2y = Y(pts[i + 1][1] - tan[i + 1] * h[i] / 3);
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, X(pts[i + 1][0]), Y(pts[i + 1][1]));
+      }
+      ctx.strokeStyle = C.orange;
+      ctx.lineWidth = 3.1;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      data.forEach((t, i) => {
+        ctx.beginPath();
+        ctx.arc(X(t), Y(i + 1), 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = C.ink; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      });
+
+      drawFiftyOne(ctx, map, 2.2, 't = 51: about 2.2');
+    }
+  }
+
+  /* =========================================================
+     Slide 7: mini versions of the page-3 charts inside the two cards
+  ========================================================= */
+  function drawPage7Charts(){
+    const W = 540, H = 210;
+    const m = {l:46, r:12, t:8, b:50};
+    const o = {
+      xMin:35, xMax:75, yMin:0, yMax:5,
+      xTicks:[35,40,45,50,55,60,65,70,75],
+      yTicks:[0,1,2,3,4,5],
+      xLabel:'Time t (min)',
+      yLabel:'Cumulative frequency'
+    };
+    const data = [42,50,55,62,68];
+
+    function drawGuide(ctx, map, yVal, label){
+      const X = map.X, Y = map.Y;
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.orange;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(X(51), Y(0)); ctx.lineTo(X(51), Y(yVal)); ctx.lineTo(X(o.xMin) + 1, Y(yVal));
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(X(51), Y(yVal), 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = C.orange; ctx.fill();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+      ctx.font = '750 11.5px ' + FONT;
+      const tw = ctx.measureText(label).width;
+      const bx = X(35.5), by = Y(4.82);
+      roundRect(ctx, bx, by, tw + 18, 25, 9);
+      ctx.fillStyle = '#fff7ed'; ctx.fill();
+      ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 1.1; ctx.stroke();
+      ctx.fillStyle = C.orange; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx + 9, by + 12.5);
+    }
+
+    const exactCanvas = document.getElementById('whyExactChart');
+    if(exactCanvas){
+      const ctx = prepareCanvas(exactCanvas, W, H);
+      const map = drawFrame(ctx, W, H, m, o);
+      drawStep(ctx, data, map, {
+        xMin:o.xMin, xMax:o.xMax, dots:true, maxDots:5,
+        color:C.blue, lineWidth:2.6
+      });
+      drawGuide(ctx, map, 2, 't = 51: 2');
+    }
+
+    const smoothCanvas = document.getElementById('whySmoothChart');
+    if(smoothCanvas){
+      const ctx = prepareCanvas(smoothCanvas, W, H);
+      const map = drawFrame(ctx, W, H, m, o);
+      const X = map.X, Y = map.Y;
+      const pts = [[35,0],[42,1],[50,2],[55,3],[62,4],[68,5],[75,5]];
+
+      const n = pts.length;
+      const h = [], d = [], tan = new Array(n).fill(0);
+      for(let i = 0; i < n - 1; i++){
+        h[i] = pts[i + 1][0] - pts[i][0];
+        d[i] = (pts[i + 1][1] - pts[i][1]) / h[i];
+      }
+      for(let i = 1; i < n - 1; i++){
+        if(d[i - 1] * d[i] <= 0) tan[i] = 0;
+        else {
+          const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1];
+          tan[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+        }
+      }
+      tan[0] = 0; tan[n - 1] = 0;
+
+      ctx.beginPath();
+      ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+      for(let i = 0; i < n - 1; i++){
+        const dx = X(pts[i + 1][0]) - X(pts[i][0]);
+        ctx.bezierCurveTo(
+          X(pts[i][0]) + dx / 3, Y(pts[i][1] + tan[i] * h[i] / 3),
+          X(pts[i + 1][0]) - dx / 3, Y(pts[i + 1][1] - tan[i + 1] * h[i] / 3),
+          X(pts[i + 1][0]), Y(pts[i + 1][1])
+        );
+      }
+      ctx.strokeStyle = C.orange;
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      data.forEach((t, i) => {
+        ctx.beginPath();
+        ctx.arc(X(t), Y(i + 1), 3.3, 0, Math.PI * 2);
+        ctx.fillStyle = C.ink; ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = '#fff'; ctx.stroke();
+      });
+      drawGuide(ctx, map, 2.2, 't = 51: about 2.2');
+    }
+  }
+
+  /* =========================================================
+     Slide 5: three N=5 sample staircases + population curve
+  ========================================================= */
+  function drawSamplesChart(){
+    const canvas = document.getElementById('samplesChart');
+    if(!canvas) return;
+    const W = 640, H = 480;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:56, r:16, t:16, b:48};
+    const o = {
+      xMin:28, xMax:95, yMin:0, yMax:5,
+      xTicks:[30,40,50,60,70,80,90],
+      yTicks:[0,1,2,3,4,5],
+      xLabel:'Time t (min)',
+      yLabel:'Cumulative frequency'
+    };
+    const map = drawFrame(ctx, W, H, m, o);
+    const X = map.X, Y = map.Y;
+
+    const samples = [
+      {data:[36,43,49,54,61], color:C.blue},
+      {data:[48,54,59,64,71], color:C.teal},
+      {data:[57,62,67,72,78], color:C.violet}
+    ];
+    samples.forEach(s => {
+      drawStep(ctx, s.data, map, {
+        xMin:o.xMin, xMax:o.xMax, dots:true, maxDots:5,
+        color:s.color, lineWidth:2.2
+      });
+    });
+
+    function popY(x){ return 5 * normalCdf(x, POP_MU, POP_SD); }
+    function tracePop(){
+      ctx.beginPath();
+      for(let x = o.xMin; x <= o.xMax + 0.001; x += 0.5){
+        const y = popY(x);
+        if(x === o.xMin) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(y));
+      }
+    }
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255,255,255,.86)';
+    ctx.lineWidth = 6.2;
+    tracePop(); ctx.stroke();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = C.orange;
+    ctx.lineWidth = 3.0;
+    tracePop(); ctx.stroke();
+    ctx.restore();
+
+    const pointerX = X(80.2), pointerY = Y(popY(80.2));
+    const labelText = 'Statistics';
+    ctx.font = '850 16px ' + FONT;
+    const tw = ctx.measureText(labelText).width;
+    const boxW = tw + 28, boxH = 34;
+    const boxX = X(75.2), boxY = Y(1.95);
+    const arrowStartX = boxX + boxW * 0.62, arrowStartY = boxY;
+    const arrowControlX = arrowStartX + 15, arrowControlY = (arrowStartY + pointerY) / 2 + 8;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    const drawArrowLine = (color, width) => {
+      ctx.beginPath();
+      ctx.moveTo(arrowStartX, arrowStartY);
+      ctx.quadraticCurveTo(arrowControlX, arrowControlY, pointerX, pointerY);
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    };
+    drawArrowLine('rgba(255,255,255,.95)', 7.5);
+    drawArrowLine(C.orange, 2.9);
+
+    const ang = Math.atan2(pointerY - arrowControlY, pointerX - arrowControlX);
+    ctx.beginPath();
+    ctx.moveTo(pointerX, pointerY);
+    ctx.lineTo(pointerX - 12 * Math.cos(ang - 0.46), pointerY - 12 * Math.sin(ang - 0.46));
+    ctx.lineTo(pointerX - 12 * Math.cos(ang + 0.46), pointerY - 12 * Math.sin(ang + 0.46));
+    ctx.closePath();
+    ctx.fillStyle = C.orange; ctx.fill();
+    ctx.restore();
+
+    roundRect(ctx, boxX, boxY, boxW, boxH, 11);
+    ctx.fillStyle = '#fff7ed'; ctx.fill();
+    ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = C.orange;
+    ctx.font = '850 16px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(labelText, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+
+    ctx.beginPath();
+    ctx.arc(pointerX, pointerY, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = C.orange; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff'; ctx.stroke();
+  }
+
+  /* =========================================================
+     Slide 4: interactive sample-size slider
+  ========================================================= */
+  const FIRST5 = [42, 50, 55, 62, 68];
+  const MAX_N = 2000;
+  const POP_MU = 60, POP_SD = 12;
+  const rawTimes = [];
+
+  function mulberry32(seed){
+    let a = seed >>> 0;
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  FIRST5.forEach(v => rawTimes.push(v));
+  (function generateRest(){
+    const rnd = mulberry32(20261215);
+    let guard = 0;
+    while(rawTimes.length < MAX_N && guard < 200000){
+      guard++;
+      const u1 = Math.max(rnd(), 1e-12), u2 = rnd();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      const x = POP_MU + POP_SD * z;
+      if(x >= 22 && x <= 98) rawTimes.push(x);
+    }
+  })();
+
+  const slider = document.getElementById('nSlider');
+  const nValue = document.getElementById('nValue');
+  const stepPct = document.getElementById('stepPct');
+  const observation = document.getElementById('observation');
+  const showPop = document.getElementById('showPop');
+  const popLegend = document.getElementById('popLegend');
+  const playBtn = document.getElementById('playBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  let sliderPos = 0;
+  let playing = false;
+  let rafId = null;
+  let lastTs = 0;
+
+  function nFromPos(pos){
+    return Math.round(5 * Math.pow(400, pos / 100));
+  }
+
+  function drawInteractiveChart(N, data, withPop){
+    const canvas = document.getElementById('interactiveChart');
+    const W = 860, H = 462;
+    const ctx = prepareCanvas(canvas, W, H);
+
+    let yTicks;
+    if(N <= 10){
+      yTicks = [];
+      for(let v = 0; v <= N; v++) yTicks.push(v);
+    } else {
+      yTicks = [0, N * 0.25, N * 0.5, N * 0.75, N];
+    }
+    const yFmt = v => {
+      const r = Math.round(v);
+      if(Math.abs(v - r) < 1e-9) return r.toLocaleString('en-US');
+      return v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    };
+    const m = {l: N >= 1000 ? 96 : (N >= 100 ? 80 : 62), r:22, t:18, b:54};
+
+    const o = {
+      xMin:20, xMax:100, yMin:0, yMax:N,
+      xTicks:[20,30,40,50,60,70,80,90,100],
+      yTicks:yTicks,
+      yFmt:yFmt,
+      xLabel:'Time t (min)',
+      yLabel:'Cumulative frequency'
+    };
+    const map = drawFrame(ctx, W, H, m, o);
+    const X = map.X, Y = map.Y;
+
+    if(withPop){
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = C.orange;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([8, 7]);
+      for(let x = o.xMin; x <= o.xMax + 0.001; x += 0.5){
+        const y = N * normalCdf(x, POP_MU, POP_SD);
+        if(x === o.xMin) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(y));
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawStep(ctx, data, map, {
+      xMin:o.xMin, xMax:o.xMax, color:C.blue, lineWidth:2.7,
+      dots:true, maxDots:12, stepScale:1
+    });
+
+    if(N <= 8){
+      ctx.font = '750 13px ' + FONT;
+      ctx.fillStyle = C.blue;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('Each jump = 1 person', X(22), Y(N * 0.94));
+    }
+  }
+
+  function recordNExploration(N) {
+    if (!classroom || N < 100) return;
+    classroom.submit({
+      itemId: 'slide4-n-slider',
+      itemTitle: '第 4 頁：放大樣本數 N (≥100)',
+      itemType: 'explore',
+      responseValue: `N=${N} 人`,
+      isCorrect: null,
+      pointsAwarded: 10,
+      maxPoints: 10,
+      promptIfMissing: false
+    });
+  }
+
+  function updateInteractive(){
+    const N = nFromPos(sliderPos);
+    const data = rawTimes.slice(0, N).sort((a, b) => a - b);
+    nValue.textContent = N.toLocaleString('en-US');
+    stepPct.textContent = '+1 person';
+
+    if(N < 15) observation.textContent = '仍然是明顯的樓梯：每一級就是 1 個人。';
+    else if(N < 80) observation.textContent = '梯級變矮、變密，但轉角仍然清楚。';
+    else if(N < 400) observation.textContent = '開始像一條曲線；仔細看，仍然是由很多小梯級組成。';
+    else observation.textContent = '梯級幾乎看不見了：樣本的累積分布已經非常接近背後那條平滑曲線。';
+
+    slider.style.setProperty('--pct', sliderPos + '%');
+    drawInteractiveChart(N, data, showPop.checked);
+    popLegend.classList.toggle('hidden', !showPop.checked);
+  }
+
+  function stopPlay(){
+    playing = false;
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+
+  function tick(ts){
+    if(!playing) return;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+    lastTs = ts;
+    sliderPos = Math.min(100, sliderPos + (100 / 7.5) * dt);
+    slider.value = sliderPos;
+    updateInteractive();
+    const currentN = nFromPos(sliderPos);
+    if (currentN >= 100) recordNExploration(currentN);
+    if(sliderPos >= 100){
+      playing = false;
+      playBtn.textContent = '↻ 再播一次';
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  slider.addEventListener('input', () => {
+    stopPlay();
+    sliderPos = +slider.value;
+    playBtn.textContent = '▶ 自動播放';
+    updateInteractive();
+  });
+
+  slider.addEventListener('change', () => {
+    const N = nFromPos(sliderPos);
+    if (N >= 100) {
+      if (classroom) {
+        classroom.submit({
+          itemId: 'slide4-n-slider',
+          itemTitle: '第 4 頁：放大樣本數 N (≥100)',
+          itemType: 'explore',
+          responseValue: `N=${N} 人`,
+          isCorrect: null,
+          pointsAwarded: 10,
+          maxPoints: 10,
+          promptIfMissing: true
+        });
+      }
+    }
+  });
+
+  showPop.addEventListener('change', () => {
+    updateInteractive();
+    if (showPop.checked && classroom) {
+      classroom.submit({
+        itemId: 'slide4-show-pop',
+        itemTitle: '第 4 頁：開啟 Population 對照曲線',
+        itemType: 'explore',
+        responseValue: 'Checked population curve',
+        isCorrect: null,
+        pointsAwarded: 10,
+        maxPoints: 10,
+        promptIfMissing: true
+      });
+    }
+  });
+
+  playBtn.addEventListener('click', () => {
+    if(playing){ stopPlay(); playBtn.textContent = '▶ 繼續播放'; return; }
+    if(sliderPos >= 99.5){ sliderPos = 0; slider.value = 0; updateInteractive(); }
+    playing = true;
+    playBtn.textContent = '❚❚ 暫停';
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(tick);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    stopPlay();
+    sliderPos = 0; slider.value = 0;
+    playBtn.textContent = '▶ 自動播放';
+    updateInteractive();
+  });
+
+  /* =========================================================
+     Slide 8: fine staircase mini charts
+  ========================================================= */
+  function buildFineMinis(){
+    document.querySelectorAll('.mini-fine').forEach(path => {
+      const left = 15, right = 245, bottom = 112, top = 14, n = 28;
+      let d = 'M ' + left + ' ' + bottom;
+      for(let i = 0; i < n; i++){
+        const x = left + (right - left) * (0.5 - 0.5 * Math.cos(Math.PI * (i + 0.5) / n));
+        const y = bottom - (i + 1) / n * (bottom - top);
+        d += ' H ' + x.toFixed(1) + ' V ' + y.toFixed(1);
+      }
+      d += ' H ' + right;
+      path.setAttribute('d', d);
+    });
+  }
+
+  /* =========================================================
+     Slide 9: textbook 40-player smooth curve
+  ========================================================= */
+  function drawTextbook(){
+    const canvas = document.getElementById('textbookChart');
+    if(!canvas) return;
+    const W = 760, H = 478;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:62, r:58, t:20, b:54};
+    const o = {
+      xMin:30, xMax:92, yMin:0, yMax:40,
+      xTicks:[30,40,50,60,70,80,90],
+      yTicks:[0,10,20,30,40],
+      yFmt:v => String(v),
+      xLabel:'Time (min)',
+      yLabel:'Cumulative frequency',
+      rightTicks:[0,10,20,30,40],
+      rightFmt:v => (v / 40 * 100) + '%',
+      rightColor:C.muted,
+      yGridStrong:[20,30]
+    };
+    const map = drawFrame(ctx, W, H, m, o);
+    const X = map.X, Y = map.Y;
+
+    const boundaryPts = [[30.5,0],[40.5,2],[50.5,8],[60.5,15],[70.5,28],[80.5,36],[90.5,40]];
+    const curvePts = [[30.5,0],[40.5,2],[50.5,8],[60.5,15],[64.5,20],[70.5,28],[72.5,30],[80.5,36],[90.5,40]];
+
+    ctx.save();
+    ctx.beginPath();
+    boundaryPts.forEach((p, i) => {
+      if(i === 0) ctx.moveTo(X(p[0]), Y(p[1])); else ctx.lineTo(X(p[0]), Y(p[1]));
+    });
+    ctx.strokeStyle = '#c7bfb1';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 6]);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = C.orange;
+    ctx.beginPath();
+    ctx.moveTo(X(64.5), Y(0)); ctx.lineTo(X(64.5), Y(20)); ctx.lineTo(X(30), Y(20));
+    ctx.stroke();
+    ctx.strokeStyle = C.violet;
+    ctx.beginPath();
+    ctx.moveTo(X(72.5), Y(0)); ctx.lineTo(X(72.5), Y(30)); ctx.lineTo(X(30), Y(30));
+    ctx.stroke();
+    ctx.restore();
+
+    function smoothPath(points){
+      ctx.beginPath();
+      ctx.moveTo(X(points[0][0]), Y(points[0][1]));
+      for(let i = 0; i < points.length - 1; i++){
+        const p0 = points[Math.max(0, i - 1)];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[Math.min(points.length - 1, i + 2)];
+        const cp1x = X(p1[0]) + (X(p2[0]) - X(p0[0])) / 6;
+        const cp1y = Y(p1[1]) + (Y(p2[1]) - Y(p0[1])) / 6;
+        const cp2x = X(p2[0]) - (X(p3[0]) - X(p1[0])) / 6;
+        const cp2y = Y(p2[1]) - (Y(p3[1]) - Y(p1[1])) / 6;
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, X(p2[0]), Y(p2[1]));
+      }
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.strokeStyle = C.blue;
+    ctx.lineWidth = 3.2;
+    smoothPath(curvePts);
+    ctx.restore();
+
+    boundaryPts.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(X(p[0]), Y(p[1]), 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = C.ink; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff'; ctx.stroke();
+    });
+
+    ctx.beginPath(); ctx.arc(X(64.5), Y(20), 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = C.orange; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(X(72.5), Y(30), 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = C.violet; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+    ctx.font = '750 12px ' + FONT;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.94)'; ctx.lineJoin = 'round';
+    ctx.fillStyle = C.orange;
+    const medLabel = 'Median 64.5';
+    ctx.strokeText(medLabel, X(64.5) - 10, Y(20) - 9);
+    ctx.fillText(medLabel, X(64.5) - 10, Y(20) - 9);
+    ctx.fillStyle = C.violet;
+    const q3Label = '75th percentile 72.5';
+    ctx.strokeText(q3Label, X(72.5) - 10, Y(30) - 9);
+    ctx.fillText(q3Label, X(72.5) - 10, Y(30) - 9);
+  }
+
+  /* =========================================================
+     Slide 6: why a population model? (resampling 5 people)
+  ========================================================= */
+  let whySeed = 101;
+  const whyReadout = document.getElementById('whySampleMedian');
+
+  function sample5(seed){
+    const rnd = mulberry32(seed);
+    const arr = [];
+    let guard = 0;
+    while(arr.length < 5 && guard < 10000){
+      guard++;
+      const u1 = Math.max(rnd(), 1e-12), u2 = rnd();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      const x = POP_MU + POP_SD * z;
+      if(x >= 22 && x <= 98) arr.push(x);
+    }
+    return arr.sort((a, b) => a - b);
+  }
+
+  function drawWhyChart(seed){
+    const canvas = document.getElementById('whyChart');
+    if(!canvas) return 0;
+    const data = sample5(seed);
+    const sampleMedian = data[2];
+    if(whyReadout) whyReadout.textContent = sampleMedian.toFixed(1);
+
+    const W = 740, H = 432;
+    const ctx = prepareCanvas(canvas, W, H);
+    const m = {l:60, r:18, t:14, b:50};
+    const o = {
+      xMin:20, xMax:100, yMin:0, yMax:5,
+      xTicks:[20,30,40,50,60,70,80,90,100],
+      yTicks:[0,1,2,3,4,5],
+      xLabel:'Time t (min)',
+      yLabel:'Cumulative frequency'
+    };
+    const map = drawFrame(ctx, W, H, m, o);
+    const X = map.X, Y = map.Y;
+    const medianLevel = 2.5;
+
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(X(o.xMin), Y(medianLevel)); ctx.lineTo(X(o.xMax), Y(medianLevel));
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.strokeStyle = C.orange;
+    ctx.lineWidth = 2.7;
+    ctx.setLineDash([8, 7]);
+    for(let x = o.xMin; x <= o.xMax + 0.001; x += 0.5){
+      const y = normalCdf(x, POP_MU, POP_SD) * 5;
+      if(x === o.xMin) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(y));
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    drawStep(ctx, data, map, {
+      xMin:o.xMin, xMax:o.xMax, color:C.blue, lineWidth:2.5, stepScale:1,
+      dots:true, maxDots:5
+    });
+
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = C.orange;
+    ctx.beginPath();
+    ctx.moveTo(X(60), Y(medianLevel)); ctx.lineTo(X(60), Y(0));
+    ctx.stroke();
+    ctx.strokeStyle = C.blue;
+    ctx.beginPath();
+    ctx.moveTo(X(sampleMedian), Y(medianLevel)); ctx.lineTo(X(sampleMedian), Y(0));
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(X(sampleMedian), Y(medianLevel), 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = C.blue; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(X(60), Y(medianLevel), 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = C.orange; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+    return sampleMedian;
+  }
+
+  const resampleBtn = document.getElementById('resampleBtn');
+  if(resampleBtn){
+    resampleBtn.addEventListener('click', () => {
+      whySeed += 1;
+      const med = drawWhyChart(whySeed);
+      if (classroom) {
+        classroom.submit({
+          itemId: 'slide6-resample',
+          itemTitle: '第 6 頁：隨機重抽 5 人觀察 Median 跳動',
+          itemType: 'explore',
+          responseValue: `Resampled (seed ${whySeed}) → median=${med.toFixed(1)} min`,
+          isCorrect: null,
+          pointsAwarded: 10,
+          maxPoints: 10,
+          promptIfMissing: true
+        });
+      }
+    });
+  }
+
+  /* =========================================================
+     Slide 10: Quick check scored quiz cards
+  ========================================================= */
+  document.querySelectorAll('.qa-card').forEach((card) => {
+    const qid = card.dataset.qid;
+    const qtitle = card.dataset.qtitle;
+    const correctVal = card.dataset.correct;
+    card.querySelectorAll('.qa-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.val === correctVal;
+        applyQuizVisual(card, btn, isCorrect);
+        if (classroom) {
+          classroom.submit({
+            itemId: qid,
+            itemTitle: qtitle,
+            itemType: 'quiz',
+            responseValue: btn.dataset.label || btn.textContent.trim(),
+            isCorrect,
+            pointsAwarded: isCorrect ? 15 : 0,
+            maxPoints: 15,
+            promptIfMissing: true
+          });
+        }
+      });
+    });
+  });
+
+  /* =========================================================
+     Init everything
+  ========================================================= */
+  updateN5(51);
+  drawCompareCharts();
+  drawPage7Charts();
+  drawSamplesChart();
+  buildFineMinis();
+  updateInteractive();
+  drawTextbook();
+  drawWhyChart(whySeed);
+})();
+</script>
+</body>
+</html>
