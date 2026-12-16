@@ -320,6 +320,22 @@
   }
   .rv-tab.active.base{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);}
   .rv-tab.active.exp{border-color:var(--orange);background:var(--orange-soft);color:var(--orange);}
+  button.ui-btn.orange{background:var(--orange);border-color:var(--orange);color:#fff;}
+  button.ui-btn.orange:hover{background:#c2410c;}
+  .pr-two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;flex:1;min-height:0;}
+  .pr-box{padding:18px 22px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .prog-row{
+    display:grid;grid-template-columns:1.15fr 110px 88px auto;align-items:center;gap:8px;
+    padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:#fcfbf8;font-size:16px;
+  }
+  .prog-bar-bg{height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:4px;}
+  .prog-bar-fill{height:100%;border-radius:999px;background:var(--blue);transition:width .3s;}
+  .rec-card{
+    padding:10px 13px;border-radius:14px;border:1.5px solid #fed7aa;background:#fff8f3;
+    display:flex;flex-direction:column;gap:6px;font-size:16px;flex:0 0 auto;
+  }
+  .rec-card.todo{border-color:#bfdbfe;background:#f4f8ff;}
+  .rec-card.done{border-color:#99f6e4;background:#f0fdfa;}
 </style>
 </head>
 <body>
@@ -648,13 +664,43 @@
         </div>
       </section>
 
+      <!-- ============ SLIDE 8: PROGRESS SUMMARY ============ -->
+      <section class="slide" aria-label="學習進度與重溫建議">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">08 · Learning Progress &amp; Next Steps · 個人化總結</div>
+            <h2>本章節學習進度報告：重溫概念與重點練習建議</h2>
+          </div>
+          <span class="tag teal" id="prTotalTag">總分 0 / 100 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="pr-two-col">
+            <div class="card pr-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="font-size:18px;" id="prStudentHdr">個人章節成績單</strong>
+                <span class="tag" id="prMasteryTag">剛開始</span>
+              </div>
+              <div id="prRows" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:center;"></div>
+            </div>
+
+            <div class="card pr-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="font-size:18px;">建議你重溫邊頁 / 重做邊題</strong>
+                <span class="tag orange" id="prRecCountTag">學習建議</span>
+              </div>
+              <div id="prRecs" style="display:flex;flex-direction:column;gap:9px;flex:1;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </div>
   </div>
 
   <nav class="controls" aria-label="投影片控制">
     <div class="ctrl-nav">
       <button id="prevBtn" type="button" aria-label="上一頁">← 上一頁</button>
-      <span class="page-label" id="pageLabel">1 / 7</span>
+      <span class="page-label" id="pageLabel">1 / 8</span>
       <button id="nextBtn" type="button" aria-label="下一頁">下一頁 →</button>
       <button id="fullBtn" type="button" aria-label="全屏">⛶</button>
     </div>
@@ -672,6 +718,7 @@
      Classroom SDK (2x5 explore = 10 + 15 match1 + 15 match2 + 30 sprint + 30 reverse = 100 pts)
   ========================================================= */
   const LESSON_ID = "f1-ch6-squares-cubes";
+  const solvedMap = {};
   const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
     lessonId: LESSON_ID,
     maxScore: 100,
@@ -679,6 +726,10 @@
     promptOnLoad: false,
     onRestore(items) {
       for (const item of items) {
+        if (!item || !item.item_id) continue;
+        const pts = Number(item.points_awarded || 0);
+        const ok = item.item_type === "explore" ? pts > 0 : Number(item.is_correct) === 1;
+        solvedMap[item.item_id] = { ok, pts, val: item.response_value };
         if (item.item_id === "quiz-s4-match1" && Number(item.is_correct) === 1) {
           const st = document.getElementById("m1Status");
           if (st) st.textContent = "已完成 10 / 10 組（已記錄 15 分）";
@@ -696,8 +747,23 @@
           if (sum) sum.textContent = `最佳紀錄：+${Number(item.points_awarded || 0)} 分`;
         }
       }
+      if (typeof renderProgressReport === "function") renderProgressReport();
     }
   }) : null;
+  if (classroom) {
+    const _origSubmit = classroom.submit.bind(classroom);
+    classroom.submit = function(payload) {
+      if (payload && payload.itemId) {
+        const pts = Number(payload.pointsAwarded || 0);
+        const prev = solvedMap[payload.itemId];
+        const bestPts = prev ? Math.max(prev.pts, pts) : pts;
+        const ok = payload.itemType === "explore" ? bestPts > 0 : (Boolean(payload.isCorrect) || Boolean(prev && prev.ok));
+        solvedMap[payload.itemId] = { ok, pts: bestPts, val: payload.responseValue };
+        if (typeof renderProgressReport === "function") renderProgressReport();
+      }
+      return _origSubmit(payload);
+    };
+  }
 
   function sendExplore(itemId, itemTitle, responseValue) {
     if (!classroom) return;
@@ -740,6 +806,7 @@
     progressBar.style.width = ((index + 1) / slides.length * 100) + "%";
     prevBtn.disabled = index === 0;
     nextBtn.disabled = index === slides.length - 1;
+    if (index === slides.length - 1 && typeof renderProgressReport === "function") renderProgressReport();
   }
 
   prevBtn.addEventListener("click", () => goTo(index - 1));
@@ -1492,6 +1559,116 @@
       e.preventDefault(); toggleFullscreen();
     }
   });
+
+  function renderProgressReport() {
+    const totalTag = document.getElementById("prTotalTag");
+    const hdrEl = document.getElementById("prStudentHdr");
+    const masteryTag = document.getElementById("prMasteryTag");
+    const rowsEl = document.getElementById("prRows");
+    const recsEl = document.getElementById("prRecs");
+    const recCntTag = document.getElementById("prRecCountTag");
+    if (!rowsEl || !recsEl) return;
+
+    const stu = classroom && typeof classroom.getStudent === "function" ? classroom.getStudent() : { name: "", code: "" };
+    hdrEl.textContent = (stu && stu.name) ? `學生：${stu.name}（${stu.code}）` : "個人章節成績單（未登入）";
+
+    const modules = [
+      { name: "1. 正方形／正方體探索 (第 2 頁)", key: "explore-s2-builder", max: 5, conceptSlide: 1, conceptLbl: "重溫第 2 頁幾何圖解", practiceSlide: 1, practiceLbl: "去探索第 2 頁" },
+      { name: "2. 1–10 總表遮罩抽背 (第 3 頁)", key: "explore-s3-wall", max: 5, conceptSlide: 2, conceptLbl: "重溫第 3 頁總表", practiceSlide: 2, practiceLbl: "去抽背第 3 頁" },
+      { name: "3. 極速配對 10 組 (第 4 頁)", key: "quiz-s4-match1", max: 15, conceptSlide: 2, conceptLbl: "重溫第 3 頁總表", practiceSlide: 3, practiceLbl: "重做第 4 頁配對" },
+      { name: "4. 進階負數配對 8 組 (第 5 頁)", key: "quiz-s5-match2", max: 15, conceptSlide: 2, conceptLbl: "重溫第 3 頁總表", practiceSlide: 4, practiceLbl: "重做第 5 頁配對" },
+      { name: "5. 10 題正向衝刺 (第 6 頁)", key: "quiz-s6-sprint", max: 30, conceptSlide: 2, conceptLbl: "重溫第 3 頁總表", practiceSlide: 5, practiceLbl: "重做第 6 頁衝刺" },
+      { name: "6. 反轉 10 題衝刺 (第 7 頁)", key: "quiz-s7-reverse", max: 30, conceptSlide: 1, conceptLbl: "重溫第 2 頁概念", practiceSlide: 6, practiceLbl: "重做第 7 頁反轉" }
+    ];
+
+    let totalPts = 0;
+    const reviewList = [], todoList = [];
+    rowsEl.innerHTML = "";
+
+    modules.forEach((m) => {
+      const s = solvedMap[m.key];
+      const score = s ? Math.min(m.max, s.pts || 0) : 0;
+      const attempted = Boolean(s);
+      totalPts += score;
+      const pctNum = Math.round((score / m.max) * 100);
+      const isDone = score >= m.max;
+      const hasGap = attempted && score < m.max;
+      const statusTxt = isDone ? "已掌握" : (hasGap ? "需加強" : "未開始");
+      const tagCls = isDone ? "teal" : (hasGap ? "orange" : "");
+      const barCol = isDone ? "var(--teal)" : (hasGap ? "var(--orange)" : "var(--blue)");
+
+      const row = document.createElement("div");
+      row.className = "prog-row";
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:850;">${m.name}</div>
+          <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${pctNum}%;background:${barCol};"></div></div>
+        </div>
+        <div style="font-weight:900;text-align:right;font-variant-numeric:tabular-nums;">${score} / ${m.max} 分</div>
+        <span class="tag ${tagCls}" style="justify-content:center;">${statusTxt}</span>
+        <button type="button" class="ui-btn" style="padding:4px 10px;min-height:34px;" data-jump="${m.practiceSlide}">前往</button>
+      `;
+      row.querySelector("[data-jump]").addEventListener("click", () => goTo(m.practiceSlide));
+      rowsEl.appendChild(row);
+
+      if (hasGap) reviewList.push({ m, score });
+      else if (!attempted) todoList.push({ m, score });
+    });
+
+    totalTag.textContent = `總分 ${totalPts} / 100 分`;
+    masteryTag.textContent = totalPts >= 85 ? "優秀掌握" : (totalPts >= 50 ? "進度良好" : (totalPts > 0 ? "繼續加油" : "剛開始"));
+    masteryTag.className = "tag " + (totalPts >= 85 ? "teal" : (totalPts > 0 ? "orange" : ""));
+
+    recsEl.innerHTML = "";
+    if (!reviewList.length && !todoList.length) {
+      recCntTag.textContent = "全部達標";
+      recCntTag.className = "tag teal";
+      recsEl.innerHTML = `
+        <div class="rec-card done">
+          <strong style="font-size:18px;color:var(--teal);">✓ 全部 1–10 平方與立方關卡滿分過關！</strong>
+          <p style="margin:0;color:var(--muted);">你可以點擊下方再挑戰衝刺速度，或返去總表抽背。</p>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button type="button" class="ui-btn primary" id="prHomeBtn">重看第 3 頁總表 →</button>
+          </div>
+        </div>`;
+      recsEl.querySelector("#prHomeBtn").addEventListener("click", () => goTo(2));
+      return;
+    }
+
+    recCntTag.textContent = reviewList.length ? `${reviewList.length} 項重點重溫` : `${todoList.length} 項待完成`;
+    recCntTag.className = "tag " + (reviewList.length ? "orange" : "violet");
+
+    reviewList.slice(0, 4).forEach(({ m, score }) => {
+      const card = document.createElement("div");
+      card.className = "rec-card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:#9a3412;">⚠ ${m.name}</strong>
+          <span class="muted" style="font-weight:800;">進度：${score} / ${m.max} 分</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="ui-btn" style="min-height:34px;padding:4px 12px;" data-go-c="${m.conceptSlide}">${m.conceptLbl}</button>
+          <button type="button" class="ui-btn orange" style="min-height:34px;padding:4px 12px;" data-go-p="${m.practiceSlide}">${m.practiceLbl}</button>
+        </div>`;
+      card.querySelector("[data-go-c]").addEventListener("click", () => goTo(m.conceptSlide));
+      card.querySelector("[data-go-p]").addEventListener("click", () => goTo(m.practiceSlide));
+      recsEl.appendChild(card);
+    });
+
+    const todoSlots = Math.max(0, 4 - reviewList.slice(0, 4).length);
+    todoList.slice(0, todoSlots).forEach(({ m }) => {
+      const card = document.createElement("div");
+      card.className = "rec-card todo";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:var(--blue);">尚未開始：${m.name}</strong>
+          <button type="button" class="ui-btn primary" data-go-p="${m.practiceSlide}" style="min-height:34px;padding:4px 12px;white-space:nowrap;flex:0 0 auto;">${m.practiceLbl} →</button>
+        </div>`;
+      card.querySelector("[data-go-p]").addEventListener("click", () => goTo(m.practiceSlide));
+      recsEl.appendChild(card);
+    });
+  }
+  renderProgressReport();
 })();
 </script>
 </body>

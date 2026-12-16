@@ -514,6 +514,30 @@
   .exitticket p{margin:5px 0 0;font-size:16.5px;line-height:1.45;font-weight:700;color:var(--ink);}
   .exitticket small{display:block;margin-top:4px;font-size:16px;color:var(--muted);line-height:1.4;}
 
+  /* slide 22 progress summary */
+  .pr-two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;flex:1;min-height:0;}
+  .pr-box{padding:18px 22px;display:flex;flex-direction:column;gap:8px;min-height:0;}
+  .prog-row{
+    display:grid;grid-template-columns:1.15fr 110px 88px auto;align-items:center;gap:8px;
+    padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#fcfbf8;font-size:16px;
+  }
+  .prog-bar-bg{height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:4px;}
+  .prog-bar-fill{height:100%;border-radius:999px;background:var(--blue);transition:width .3s;}
+  .rec-card{
+    padding:9px 12px;border-radius:14px;border:1.5px solid #fed7aa;background:#fff8f3;
+    display:flex;flex-direction:column;gap:5px;font-size:16px;flex:0 0 auto;
+  }
+  .rec-card.todo{border-color:#bfdbfe;background:#f4f8ff;}
+  .rec-card.done{border-color:#99f6e4;background:#f0fdfa;}
+  button.pr-btn{
+    appearance:none;font:inherit;font-weight:750;font-size:16px;border-radius:11px;padding:6px 12px;
+    cursor:pointer;border:1px solid var(--line);background:#fcfbf8;color:var(--ink);
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  button.pr-btn:hover{border-color:#b8c4d8;background:#f4f7fc;}
+  button.pr-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+  button.pr-btn.orange{background:var(--orange);border-color:var(--orange);color:#fff;}
+
   @media (prefers-reduced-motion:reduce){.slide{transition:none;}#progressBar{transition:none;}}
 </style>
 </head>
@@ -1511,13 +1535,43 @@
         </div>
       </section>
 
+      <!-- 22 PROGRESS SUMMARY -->
+      <section class="slide" aria-label="學習進度與重溫建議">
+        <div class="slide-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;">
+          <div>
+            <div class="eyebrow">21 · Learning Progress &amp; Next Steps · 個人化總結</div>
+            <h2>本章節學習進度報告：重溫概念與重點練習建議</h2>
+          </div>
+          <span class="tag teal" id="prTotalTag">總分 0 / 100 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="pr-two-col">
+            <div class="card pr-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="font-size:18px;" id="prStudentHdr">個人章節成績單</strong>
+                <span class="tag" id="prMasteryTag">剛開始</span>
+              </div>
+              <div id="prRows" style="display:flex;flex-direction:column;gap:7px;flex:1;justify-content:center;"></div>
+            </div>
+
+            <div class="card pr-box" style="gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="font-size:18px;">建議你重溫邊頁 / 重做邊題</strong>
+                <span class="tag orange" id="prRecCountTag">學習建議</span>
+              </div>
+              <div id="prRecs" style="display:flex;flex-direction:column;gap:9px;flex:1;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </div>
   </div>
 
   <nav class="controls" aria-label="投影片控制">
     <div class="ctrl-nav">
       <button id="prevBtn" type="button" aria-label="上一頁">← 上一頁</button>
-      <span class="page-label" id="pageLabel">1 / 21</span>
+      <span class="page-label" id="pageLabel">1 / 22</span>
       <button id="nextBtn" type="button" aria-label="下一頁">下一頁 →</button>
       <button id="fullBtn" type="button" aria-label="全屏">⛶</button>
     </div>
@@ -1535,12 +1589,34 @@
      Classroom SDK (6 explore x 2 = 12 + Match 12 + Q1 15 + Q2 15 + P1 15 + P2 15 + P3 16 = 100 pts)
   ========================================================= */
   const LESSON_ID = "f4-ch4-completing-the-square";
+  const solvedMap = {};
   const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
     lessonId: LESSON_ID,
     maxScore: 100,
     totalItems: 31,
     promptOnLoad: false,
+    onRestore(items) {
+      for (const item of items) {
+        if (!item || !item.item_id) continue;
+        const pts = Number(item.points_awarded || 0);
+        const ok = item.item_type === "explore" ? pts > 0 : Number(item.is_correct) === 1;
+        solvedMap[item.item_id] = { ok, pts, val: item.response_value };
+      }
+      if (typeof renderProgressReport === "function") renderProgressReport();
+    }
   }) : null;
+  if (classroom) {
+    const _origSubmit = classroom.submit.bind(classroom);
+    classroom.submit = function(payload) {
+      if (payload && payload.itemId) {
+        const pts = Number(payload.pointsAwarded || 0);
+        const ok = payload.itemType === "explore" ? pts > 0 : Boolean(payload.isCorrect);
+        solvedMap[payload.itemId] = { ok, pts, val: payload.responseValue };
+        if (typeof renderProgressReport === "function") renderProgressReport();
+      }
+      return _origSubmit(payload);
+    };
+  }
 
   function normExpr(s) {
     return String(s || "")
@@ -1575,6 +1651,7 @@
     progressBar.style.width = ((index + 1) / slides.length * 100) + '%';
     prevNavBtn.disabled = index === 0;
     nextNavBtn.disabled = index === slides.length - 1;
+    if (index === slides.length - 1 && typeof renderProgressReport === 'function') renderProgressReport();
     if(window.__onSlideChange) window.__onSlideChange(index);
   }
   prevNavBtn.addEventListener('click', () => goTo(index - 1));
@@ -2845,6 +2922,137 @@
   bindQ6(); newQ6Set();
   bindMatch();
   bindPractice1(); bindPractice2(); bindPractice3();
+
+  function renderProgressReport() {
+    const totalTag = document.getElementById('prTotalTag');
+    const hdrEl = document.getElementById('prStudentHdr');
+    const masteryTag = document.getElementById('prMasteryTag');
+    const rowsEl = document.getElementById('prRows');
+    const recsEl = document.getElementById('prRecs');
+    const recCntTag = document.getElementById('prRecCountTag');
+    if (!rowsEl || !recsEl) return;
+
+    const stu = classroom && typeof classroom.getStudent === 'function' ? classroom.getStudent() : { name: '', code: '' };
+    hdrEl.textContent = (stu && stu.name) ? `學生：${stu.name}（${stu.code}）` : '個人章節成績單（未登入）';
+
+    function collect(keys) {
+      let score = 0, attempted = 0, wrongIdx = [];
+      keys.forEach((k, idx) => {
+        const s = solvedMap[k];
+        if (s) {
+          attempted++;
+          score += (s.pts || 0);
+          if (!s.ok) wrongIdx.push(idx + 1);
+        }
+      });
+      return { score, attempted, wrongIdx };
+    }
+
+    const expKeys = ['slide2-io', 'slide3-type', 'slide7-fx1', 'slide9-fx2', 'slide11-fx3', 'slide14-ahk'];
+    const expSlides = [1, 2, 6, 8, 10, 13];
+    const firstMissingExpIdx = expKeys.findIndex((k) => !solvedMap[k] || !solvedMap[k].ok);
+    const expJumpSlide = firstMissingExpIdx >= 0 ? expSlides[firstMissingExpIdx] : 1;
+
+    const modules = [
+      { name: '1. 概念互動探索 (6 頁)', keys: expKeys, max: 12, conceptSlide: 1, conceptLbl: '第 2 頁重溫', practiceSlide: expJumpSlide, practiceLbl: firstMissingExpIdx >= 0 ? `去第 ${expJumpSlide + 1} 頁探索` : '重溫第 2 頁' },
+      { name: '2. 開口方向測驗 (5 題)', keys: ['quiz1-1','quiz1-2','quiz1-3','quiz1-4','quiz1-5'], max: 15, conceptSlide: 2, conceptLbl: '重溫第 3 頁（ax² 主宰）', practiceSlide: 3, practiceLbl: '重做第 4 頁' },
+      { name: '3. 極值 Max/Min 測驗 (5 題)', keys: ['quiz2-1','quiz2-2','quiz2-3','quiz2-4','quiz2-5'], max: 15, conceptSlide: 4, conceptLbl: '重溫第 5 頁 Turning Point', practiceSlide: 5, practiceLbl: '重做第 6 頁' },
+      { name: '4. 配對 Vertex Form (a, h, k)', keys: ['slide13-match'], max: 12, conceptSlide: 11, conceptLbl: '重溫第 7–12 頁例子', practiceSlide: 12, practiceLbl: '重做第 13 頁配對' },
+      { name: '5. 練習一：讀出 Vertex (5 題)', keys: ['p1-1','p1-2','p1-3','p1-4','p1-5'], max: 15, conceptSlide: 13, conceptLbl: '重溫第 14 頁滑桿探索', practiceSlide: 14, practiceLbl: '重做第 15 頁' },
+      { name: '6. 練習二：b 半平方配方 (5 題)', keys: ['p2-1','p2-2','p2-3','p2-4','p2-5'], max: 15, conceptSlide: 16, conceptLbl: '重溫第 17 頁面積圖', practiceSlide: 17, practiceLbl: '重做第 18 頁' },
+      { name: '7. 練習三：先抽 a 配方 (4 題)', keys: ['p3-1','p3-2','p3-3','p3-4'], max: 16, conceptSlide: 18, conceptLbl: '重溫第 19 頁抽 a', practiceSlide: 19, practiceLbl: '重做第 20 頁' }
+    ];
+
+    let totalPts = 0;
+    const reviewList = [], todoList = [];
+    rowsEl.innerHTML = '';
+
+    modules.forEach((m) => {
+      const st = collect(m.keys);
+      const score = Math.min(m.max, st.score);
+      totalPts += score;
+      const pctNum = Math.round((score / m.max) * 100);
+      const isDone = score >= m.max;
+      const hasGap = st.wrongIdx.length > 0 || (st.attempted > 0 && score < m.max);
+      const statusTxt = isDone ? '已掌握' : (hasGap ? '需加強' : '未開始');
+      const tagCls = isDone ? 'teal' : (hasGap ? 'orange' : '');
+      const barCol = isDone ? 'var(--teal)' : (hasGap ? 'var(--orange)' : 'var(--blue)');
+
+      const row = document.createElement('div');
+      row.className = 'prog-row';
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:850;">${m.name}</div>
+          <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${pctNum}%;background:${barCol};"></div></div>
+        </div>
+        <div style="font-weight:900;text-align:right;font-variant-numeric:tabular-nums;">${score} / ${m.max} 分</div>
+        <span class="tag ${tagCls}" style="justify-content:center;">${statusTxt}</span>
+        <button type="button" class="pr-btn" style="padding:4px 10px;min-height:32px;" data-jump="${m.practiceSlide}">前往</button>
+      `;
+      row.querySelector('[data-jump]').addEventListener('click', () => goTo(m.practiceSlide));
+      rowsEl.appendChild(row);
+
+      if (hasGap) reviewList.push({ m, st, score });
+      else if (st.attempted === 0) todoList.push({ m, st, score });
+    });
+
+    totalTag.textContent = `總分 ${totalPts} / 100 分`;
+    masteryTag.textContent = totalPts >= 85 ? '優秀掌握' : (totalPts >= 50 ? '進度良好' : (totalPts > 0 ? '繼續加油' : '剛開始'));
+    masteryTag.className = 'tag ' + (totalPts >= 85 ? 'teal' : (totalPts > 0 ? 'orange' : ''));
+
+    recsEl.innerHTML = '';
+    if (!reviewList.length && !todoList.length) {
+      recCntTag.textContent = '全部達標';
+      recCntTag.className = 'tag teal';
+      recsEl.innerHTML = `
+        <div class="rec-card done">
+          <strong style="font-size:18px;color:var(--teal);">✓ 配方法 Completing the Square 全部過關！</strong>
+          <p style="margin:0;color:var(--muted);">已掌握有 x 抽 a、b 半平方、有借有還同埋 Vertex 判斷！</p>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button type="button" class="pr-btn primary" id="prHomeBtn">重看第 21 頁三句總結 →</button>
+          </div>
+        </div>`;
+      recsEl.querySelector('#prHomeBtn').addEventListener('click', () => goTo(20));
+      return;
+    }
+
+    recCntTag.textContent = reviewList.length ? `${reviewList.length} 項重點重溫` : `${todoList.length} 項待完成`;
+    recCntTag.className = 'tag ' + (reviewList.length ? 'orange' : 'violet');
+
+    reviewList.slice(0, 4).forEach(({ m, st, score }) => {
+      const card = document.createElement('div');
+      card.className = 'rec-card';
+      const wrongMsg = m.keys.length > 1 && st.wrongIdx.length
+        ? `錯題 / 未完：第 ${st.wrongIdx.slice(0, 6).join(', ')}${st.wrongIdx.length > 6 ? '…' : ''} 題`
+        : `進度：${score} / ${m.max} 分`;
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:#9a3412;">⚠ ${m.name}</strong>
+          <span class="muted" style="font-weight:800;">${wrongMsg}</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="pr-btn" style="min-height:34px;padding:4px 12px;" data-go-c="${m.conceptSlide}">${m.conceptLbl}</button>
+          <button type="button" class="pr-btn orange" style="min-height:34px;padding:4px 12px;" data-go-p="${m.practiceSlide}">${m.practiceLbl}</button>
+        </div>`;
+      card.querySelector('[data-go-c]').addEventListener('click', () => goTo(m.conceptSlide));
+      card.querySelector('[data-go-p]').addEventListener('click', () => goTo(m.practiceSlide));
+      recsEl.appendChild(card);
+    });
+
+    const todoSlots = Math.max(0, 4 - reviewList.slice(0, 4).length);
+    todoList.slice(0, todoSlots).forEach(({ m }) => {
+      const card = document.createElement('div');
+      card.className = 'rec-card todo';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:var(--blue);">尚未開始：${m.name}</strong>
+          <button type="button" class="pr-btn primary" data-go-p="${m.practiceSlide}" style="min-height:34px;padding:4px 12px;white-space:nowrap;flex:0 0 auto;">${m.practiceLbl} →</button>
+        </div>`;
+      card.querySelector('[data-go-p]').addEventListener('click', () => goTo(m.practiceSlide));
+      recsEl.appendChild(card);
+    });
+  }
+  renderProgressReport();
 })();
 </script>
 </body>
