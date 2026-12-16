@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>繞 Origin Rotate 90°：4-Rectangle Pinwheel 與「C」字 Quadrant 法｜F2</title>
+<style>
+  :root{
+    --paper:#f7f4ed;
+    --card:#ffffff;
+    --ink:#14213d;
+    --muted:#647084;
+    --line:#e6dfd2;
+    --blue:#2563eb;
+    --blue-soft:#eaf1ff;
+    --orange:#ea580c;
+    --orange-soft:#fff0e6;
+    --teal:#0f766e;
+    --teal-soft:#e6f5f2;
+    --violet:#7c3aed;
+    --violet-soft:#f1eafe;
+    --shadow:0 14px 34px rgba(20,33,61,.09);
+    --radius:22px;
+    --font:"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:var(--font);
+    background:#0b1220;
+    color:var(--ink);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;}
+  .progress-track{
+    position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.1);z-index:30;
+  }
+  #progressBar{height:100%;width:16.6%;background:linear-gradient(90deg,var(--blue),#38bdf8);transition:width .35s ease;}
+  .stage-wrap{
+    position:relative;flex:1 1 auto;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #stage{
+    position:relative;width:1280px;height:720px;flex:0 0 auto;
+    transform-origin:center center;border-radius:20px;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.45);
+    background:var(--paper);
+  }
+  .slide{
+    position:absolute;inset:0;padding:24px 40px 20px;
+    background:var(--paper);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translateX(18px);
+    transition:opacity .32s ease,transform .32s ease,visibility .32s;
+    display:flex;flex-direction:column;
+    font-size:16px;
+  }
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);}
+  .eyebrow{
+    font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--blue);line-height:1.25;
+  }
+  .slide-head{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;}
+  .slide-head h2{
+    margin:4px 0 0;font-size:28px;line-height:1.15;letter-spacing:-.025em;font-weight:850;
+  }
+  .slide-body{flex:1;min-height:0;margin-top:12px;display:flex;flex-direction:column;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .muted{color:var(--muted);}
+  .hidden{display:none !important;}
+  .tag{
+    display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
+    background:var(--blue-soft);color:var(--blue);font-size:16px;font-weight:800;letter-spacing:.02em;
+    white-space:nowrap;
+  }
+  .tag.orange{background:var(--orange-soft);color:var(--orange);}
+  .tag.teal{background:var(--teal-soft);color:var(--teal);}
+  .tag.violet{background:var(--violet-soft);color:var(--violet);}
+  .num{font-variant-numeric:tabular-nums;}
+
+  button.ui-btn{
+    appearance:none;font:inherit;font-weight:750;font-size:16px;
+    border-radius:11px;padding:8px 13px;min-height:40px;cursor:pointer;
+    border:1px solid var(--line);background:#fcfbf8;color:var(--ink);
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:background .15s,border-color .15s,transform .12s,color .15s;
+  }
+  button.ui-btn:hover{border-color:#b8c4d8;background:#f4f7fc;}
+  button.ui-btn:active{transform:translateY(1px);}
+  button.ui-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+  button.ui-btn.primary:hover{background:#1d4ed8;}
+  button.ui-btn.orange{background:var(--orange);border-color:var(--orange);color:#fff;}
+  button.ui-btn.orange:hover{background:#c2410c;}
+  button.ui-btn.teal{background:var(--teal);border-color:var(--teal);color:#fff;}
+  button.ui-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+
+  /* ---------- bottom controls ---------- */
+  .controls{
+    position:relative;flex:0 0 auto;z-index:30;
+    min-height:52px;padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;
+    background:rgba(7,12,22,.94);color:#dbe5f5;font-size:13px;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .ctrl-nav{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;}
+  .controls button{
+    appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+    color:#f8fafc;font:inherit;font-weight:700;min-height:36px;padding:0 14px;border-radius:10px;
+    cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:background .15s,border-color .15s,transform .15s,opacity .15s;
+  }
+  .controls button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);}
+  .controls button:active{transform:translateY(1px);}
+  .controls button:disabled{opacity:.38;cursor:default;}
+  .controls .page-label{min-width:54px;text-align:center;font-variant-numeric:tabular-nums;color:#aebbd0;font-weight:700;}
+  .controls .spacer{width:4px;}
+  .controls .key-hint{margin-left:4px;color:#8ea3c2;font-size:12px;}
+  .controls .hint-key{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:5px;font-size:11px;color:#aebbd0;margin:0 2px;}
+  @media (max-width: 1024px), (pointer: coarse){
+    .controls{padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px));}
+    .controls button{min-height:42px;padding:0 15px;font-size:14px;}
+    .controls .key-hint, .controls .spacer{display:none;}
+  }
+  @media (max-width: 680px){
+    .ctrl-nav{width:100%;justify-content:space-between;}
+    .ctrl-nav #prevBtn, .ctrl-nav #nextBtn{flex:1;max-width:140px;}
+  }
+
+  /* ---------- slide 1: title ---------- */
+  .title-slide{
+    background:
+      radial-gradient(900px 520px at 84% 28%,rgba(37,99,235,.28),transparent 62%),
+      radial-gradient(700px 500px at 12% 100%,rgba(15,118,110,.26),transparent 64%),
+      #0c1730;
+    color:#f8fafc;padding:48px 62px 42px;overflow:hidden;
+  }
+  .title-slide::before{
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.11) 1px,transparent 1.5px);
+    background-size:26px 26px;opacity:.55;pointer-events:none;
+  }
+  .title-top{position:relative;display:flex;align-items:center;gap:12px;font-size:16px;letter-spacing:.04em;color:#aebed8;}
+  .chapter-chip{
+    padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+    font-weight:800;color:#fff;letter-spacing:.04em;
+  }
+  .title-main{position:relative;margin-top:52px;max-width:690px;z-index:2;}
+  .title-slide .eyebrow{color:#7dd3fc;font-size:16px;}
+  .title-slide h1{margin:14px 0 0;font-size:52px;line-height:1.13;letter-spacing:-.035em;font-weight:850;}
+  .title-slide h1 span{color:#fdba74;position:relative;display:inline-block;}
+  .title-slide h1 span::after{
+    content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;border-radius:6px;
+    background:rgba(234,88,12,.32);z-index:-1;
+  }
+  .title-sub{margin:20px 0 0;font-size:20px;line-height:1.55;color:#cbd8ee;font-weight:500;}
+  .title-tags{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap;}
+  .title-tags span{
+    padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.07);font-size:16px;color:#dbe7f8;font-weight:650;
+  }
+  .title-foot{
+    position:absolute;left:62px;bottom:30px;font-size:16px;color:#8ea3c2;letter-spacing:.02em;
+  }
+  .title-foot span{margin:0 8px;opacity:.5;}
+  .title-art{position:absolute;right:38px;top:92px;width:450px;height:470px;z-index:1;}
+
+  /* ---------- slide 2: quadrant C method ---------- */
+  .two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;flex:1;min-height:0;}
+  .canvas-card{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .canvas-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .plot-box{
+    flex:1;min-height:0;border:1px solid var(--line);border-radius:16px;background:#fcfbf8;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;
+  }
+  canvas.plane{width:100%;height:100%;display:block;}
+  .side-stack{display:flex;flex-direction:column;gap:12px;min-height:0;}
+  .info-card{padding:12px 16px;display:flex;flex-direction:column;gap:8px;}
+  .rule-pill-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .dir-box{
+    padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:#fcfbf8;
+    font-size:16px;line-height:1.4;
+  }
+  .warmup-card{padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:7px;min-height:0;}
+  .wq-item{
+    padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#fcfbf8;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px;
+  }
+  .wq-item.solved{border-color:#86efac;background:#f4fef7;}
+  .wq-btns{display:flex;gap:6px;}
+  .wq-btn{
+    min-width:44px;min-height:36px;border-radius:9px;border:1.5px solid var(--line);background:#fff;
+    font:inherit;font-weight:850;font-size:16px;color:var(--ink);cursor:pointer;touch-action:manipulation;
+  }
+  .wq-btn:hover{border-color:var(--blue);background:var(--blue-soft);}
+  .wq-btn.ok{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);}
+  .wq-btn.bad{border-color:var(--orange);background:var(--orange-soft);color:var(--orange);}
+
+  /* ---------- slide 3 & 4: pinwheel animations ---------- */
+  .pin-layout{display:grid;grid-template-columns:1.14fr .86fr;gap:20px;flex:1;min-height:0;}
+  .pin-readout{
+    padding:12px 15px;border-radius:14px;background:var(--ink);color:#fff;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .pin-coord{font-size:21px;font-weight:900;color:#fdba74;font-variant-numeric:tabular-nums;}
+  .step-box{
+    padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:#fcfbf8;
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .step-box.highlight{border-color:#bfdbfe;background:#f4f8ff;}
+  .step-box h4{margin:0;font-size:17px;display:flex;align-items:center;gap:8px;}
+  .step-box p{margin:0;font-size:16px;color:var(--muted);line-height:1.45;}
+  .preset-row{display:flex;gap:7px;flex-wrap:wrap;}
+
+  /* ---------- slide 5: repeatable 10-question framed drill ---------- */
+  .drill-layout{display:grid;grid-template-columns:1.12fr .88fr;gap:20px;flex:1;min-height:0;}
+  .drill-left{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .drill-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .drill-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;}
+  .d-dot{
+    height:26px;border-radius:7px;border:1px solid var(--line);background:#fcfbf8;
+    font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;color:var(--muted);
+  }
+  .d-dot.cur{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);outline:2px solid var(--blue);outline-offset:1px;}
+  .d-dot.ok{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .d-dot.bad{background:var(--orange);border-color:var(--orange);color:#fff;}
+  .qpad{
+    position:relative;width:100%;flex:1;min-height:0;border-radius:15px;
+    border:1.5px solid var(--line);background:#fcfbf8;overflow:hidden;
+  }
+  .qpad-grid{
+    position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+  }
+  .qpad-cell{
+    appearance:none;border:none;background:transparent;cursor:pointer;padding:10px 14px;
+    font-family:var(--font);font-weight:900;font-size:20px;color:rgba(100,112,132,.48);
+    display:flex;flex-direction:column;justify-content:space-between;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .14s;
+  }
+  .qpad-cell[data-q="II"]{align-items:flex-start;text-align:left;}
+  .qpad-cell[data-q="I"]{align-items:flex-end;text-align:right;}
+  .qpad-cell[data-q="III"]{align-items:flex-start;text-align:left;justify-content:flex-end;}
+  .qpad-cell[data-q="IV"]{align-items:flex-end;text-align:right;justify-content:flex-end;}
+  .qpad-cell:hover{background:rgba(37,99,235,.06);color:var(--blue);}
+  .qpad-cell.is-start{background:rgba(37,99,235,.12);color:var(--blue);}
+  .qpad-cell.is-end{background:rgba(15,118,110,.14);color:var(--teal);}
+  .qpad-cell.flash-bad{background:rgba(234,88,12,.18);color:var(--orange);}
+  .qpad-badge{
+    font-size:15px;font-weight:850;padding:3px 10px;border-radius:999px;letter-spacing:.02em;
+  }
+  .qpad-badge.start{background:var(--blue);color:#fff;}
+  .qpad-badge.end{background:var(--teal);color:#fff;}
+  .qpad-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .drill-right{padding:16px 20px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .prac-q{font-size:24px;font-weight:900;line-height:1.35;margin:0;letter-spacing:-.02em;}
+  .qpad-banner{
+    padding:9px 13px;border-radius:11px;font-size:16px;font-weight:800;
+    background:var(--blue-soft);color:var(--blue);
+  }
+  .qpad-banner.step2{background:var(--orange-soft);color:var(--orange);}
+  .qpad-banner.step3{background:var(--teal-soft);color:var(--teal);}
+  .coord-inputs{
+    display:flex;align-items:center;gap:10px;justify-content:center;
+    padding:14px 16px;border-radius:15px;background:#fcfbf8;border:1.5px solid var(--line);
+    font-size:28px;font-weight:900;transition:opacity .15s;
+  }
+  .coord-inputs.locked{opacity:.48;}
+  .coord-inputs input{
+    width:82px;height:52px;border-radius:12px;border:2px solid #cbd5e1;background:#fff;
+    text-align:center;font:inherit;font-size:26px;font-weight:900;color:var(--blue);
+    font-variant-numeric:tabular-nums;
+  }
+  .coord-inputs input:disabled{background:#f1f5f9;cursor:not-allowed;}
+  .coord-inputs input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.16);}
+  .prac-feedback{font-size:16px;font-weight:800;min-height:22px;}
+  .prac-explain{
+    padding:10px 14px;border-radius:12px;
+    background:#eefbf6;border:1px solid #a7f3d0;color:#065f46;font-size:16px;line-height:1.45;
+  }
+  .prac-explain.err{background:#fff5f0;border-color:#fed7aa;color:#9a3412;}
+  .drill-summary{
+    margin-top:auto;padding:10px 14px;border-radius:14px;background:#fcfbf8;border:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress-track"><div id="progressBar"></div></div>
+  <div class="stage-wrap">
+    <div id="stage">
+
+      <!-- ============ 1. TITLE SLIDE ============ -->
+      <section class="slide title-slide active" aria-label="封面">
+        <div class="title-top">
+          <span class="chapter-chip">F2 · Coordinate Geometry</span>
+          <span>Transformations · Anticlockwise vs Clockwise</span>
+        </div>
+        <div class="title-main">
+          <div class="eyebrow">Visual Geometry · 2-Step Method</div>
+          <h1>繞原點 <span>Rotate 90°</span>：風車圖與 Quadrant 法</h1>
+          <p class="title-sub">先用「C」字法認清 Quadrant，再用 4 個長方形風車動畫睇清 (5, 0) 點樣 Horizontal ↔ Vertical，推展到一般點 (x, y)，最後挑戰可重複遊玩的連續 10 題四象限引導練習。</p>
+          <div class="title-tags">
+            <span>① 「C」字 Quadrant 法</span>
+            <span>② 4-Rectangle Pinwheel：(5, 0)</span>
+            <span>③ 一般點 (x, y) 兩步法</span>
+            <span>④ 連續 10 題可重複練習</span>
+          </div>
+        </div>
+        <svg class="title-art" viewBox="0 0 440 460" aria-hidden="true">
+          <g transform="translate(220, 230)">
+            <line x1="-185" y1="0" x2="185" y2="0" stroke="rgba(148,163,184,0.35)" stroke-width="2"/>
+            <line x1="0" y1="-185" x2="0" y2="185" stroke="rgba(148,163,184,0.35)" stroke-width="2"/>
+            <!-- 4-rectangle pinwheel pinned at (0,0) -->
+            <rect x="0" y="-58" width="145" height="58" rx="4" fill="#fb923c" fill-opacity="0.82" stroke="#fed7aa" stroke-width="2.2"/>
+            <rect x="-58" y="-145" width="58" height="145" rx="4" fill="#60a5fa" fill-opacity="0.62" stroke="#bfdbfe" stroke-width="2"/>
+            <rect x="-145" y="0" width="145" height="58" rx="4" fill="#34d399" fill-opacity="0.42" stroke="#a7f3d0" stroke-width="2"/>
+            <rect x="0" y="0" width="58" height="145" rx="4" fill="#a78bfa" fill-opacity="0.42" stroke="#ddd6fe" stroke-width="2"/>
+            <path d="M 140 -18 A 141 141 0 0 0 18 -140" fill="none" stroke="#fde047" stroke-width="3.5" stroke-dasharray="7 6"/>
+            <polygon points="14,-151 28,-137 10,-131" fill="#fde047"/>
+            <circle cx="0" cy="0" r="10" fill="#ffffff" stroke="#0c1730" stroke-width="3"/>
+            <text x="148" y="24" text-anchor="middle" fill="#fdba74" font-size="18" font-weight="800">(5, 0)</text>
+            <text x="26" y="-146" text-anchor="start" fill="#93c5fd" font-size="18" font-weight="800">(0, 5)</text>
+          </g>
+        </svg>
+        <div class="title-foot">
+          F2 Mathematics · Rotate 90° about Origin<span>|</span>請先按下方「學生登入」記錄學習分數（滿分 100 分）
+        </div>
+      </section>
+
+      <!-- ============ 2. STEP 1: QUADRANTS ("C" METHOD + WARMUP) ============ -->
+      <section class="slide" aria-label="Quadrants">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 1 · Quadrants · 正負號與編號</div>
+            <h2>兩招秒認 Quadrant：「左右上下」定正負 ＋ 一筆畫「C」字</h2>
+          </div>
+          <span class="tag">探索 +5 分・熱身 15 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col">
+            <div class="card canvas-card">
+              <div class="canvas-toolbar">
+                <strong style="font-size:17px;">互動座標圖（點選 Quadrant 或播放「C」字）</strong>
+                <button class="ui-btn primary" id="playCBtn" type="button">▶ 播放「C」字筆順動畫</button>
+              </div>
+              <div class="plot-box">
+                <canvas class="plane" id="quadCanvas"></canvas>
+              </div>
+              <div style="font-size:16px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;">
+                <span id="quadExplainText">按右上方播放「C」字筆順：I → II → III → IV（＝ Anticlockwise！）</span>
+                <span class="tag teal" id="quadExploreTag">待探索</span>
+              </div>
+            </div>
+
+            <div class="side-stack">
+              <div class="card info-card">
+                <div class="rule-pill-grid">
+                  <div class="dir-box">
+                    <b style="color:var(--blue)">① 左右上下定正負</b><br>
+                    x-axis：右 (+)、左 (−)<br>
+                    y-axis：上 (+)、下 (−)
+                  </div>
+                  <div class="dir-box">
+                    <b style="color:var(--orange)">② 寫個「C」字定 I–IV</b><br>
+                    由右上角 (+, +) 起筆寫「C」：<br>
+                    <b>I → II → III → IV（＝ Anticlockwise！）</b>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card warmup-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:17px;">30 秒 Quadrant 熱身（每題 5 分）</strong>
+                  <span class="tag">點選 I / II / III / IV</span>
+                </div>
+
+                <div class="wq-item" data-qid="quiz-s2-q1" data-qtitle="Quadrant Q1: (-4, 1)" data-correct="II">
+                  <div><b>Q1.</b> <span class="num">(-4, 1)</span> 在哪個 Quadrant？</div>
+                  <div class="wq-btns">
+                    <button class="wq-btn" type="button" data-val="I">I</button>
+                    <button class="wq-btn" type="button" data-val="II">II</button>
+                    <button class="wq-btn" type="button" data-val="III">III</button>
+                    <button class="wq-btn" type="button" data-val="IV">IV</button>
+                  </div>
+                </div>
+
+                <div class="wq-item" data-qid="quiz-s2-q2" data-qtitle="Quadrant Q2: (3, -2)" data-correct="IV">
+                  <div><b>Q2.</b> <span class="num">(3, -2)</span> 在哪個 Quadrant？</div>
+                  <div class="wq-btns">
+                    <button class="wq-btn" type="button" data-val="I">I</button>
+                    <button class="wq-btn" type="button" data-val="II">II</button>
+                    <button class="wq-btn" type="button" data-val="III">III</button>
+                    <button class="wq-btn" type="button" data-val="IV">IV</button>
+                  </div>
+                </div>
+
+                <div class="wq-item" data-qid="quiz-s2-q3" data-qtitle="Quadrant Q3: (-2, -5)" data-correct="III">
+                  <div><b>Q3.</b> <span class="num">(-2, -5)</span> 在哪個 Quadrant？</div>
+                  <div class="wq-btns">
+                    <button class="wq-btn" type="button" data-val="I">I</button>
+                    <button class="wq-btn" type="button" data-val="II">II</button>
+                    <button class="wq-btn" type="button" data-val="III">III</button>
+                    <button class="wq-btn" type="button" data-val="IV">IV</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. STEP 2: PINWHEEL + (5, 0) ANIMATION ============ -->
+      <section class="slide" aria-label="Pinwheel (5,0)">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 2 · 4-Rectangle Pinwheel · Example (5, 0)</div>
+            <h2>固定 Origin 轉風車：每轉 90°，Horizontal ↔ Vertical</h2>
+          </div>
+          <span class="tag orange">互動探索 +10 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="pin-layout">
+            <div class="card canvas-card">
+              <div class="canvas-toolbar">
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <button class="ui-btn primary" id="s3CCWBtn" type="button">⟲ Anticlockwise 90°</button>
+                  <button class="ui-btn orange" id="s3CWBtn" type="button">⟳ Clockwise 90°</button>
+                  <button class="ui-btn" id="s3180Btn" type="button">↻ Rotate 180°</button>
+                  <button class="ui-btn" id="s3ResetBtn" type="button">↺ 重設 (5, 0)</button>
+                </div>
+              </div>
+              <div class="plot-box">
+                <canvas class="plane" id="s3PinCanvas"></canvas>
+              </div>
+              <div class="pin-readout">
+                <div>
+                  <div style="font-size:16px;color:#93c5fd;font-weight:750;" id="s3StateLabel">初始狀態：主長方形打橫貼住 x-axis</div>
+                  <div class="pin-coord" id="s3CoordLabel">P = (5, 0)</div>
+                </div>
+                <span class="tag orange" id="s3OrientBadge" style="font-size:16px;padding:6px 12px;">Horizontal (x-axis)</span>
+              </div>
+            </div>
+
+            <div class="side-stack">
+              <div class="card info-card" style="flex:1;">
+                <strong style="font-size:17px;">點解要用「4 個長方形」風車圖？</strong>
+                <div class="step-box">
+                  <h4><span class="tag">定義</span> Rotation 一定要固定一隻角</h4>
+                  <p>4 個長方形都將一隻角釘死喺 <b>Origin O(0, 0)</b>！每轉 90°，打橫嘅長方形就會企直，打直嘅就會瞓平，唔會周圍飛。</p>
+                </div>
+                <div class="step-box highlight">
+                  <h4><span class="tag orange">核心規律</span> 睇實 (5, 0) 轉 90° 的變化</h4>
+                  <p>
+                    • 原本 <b>(5, 0)</b>：向右 <b>Horizontal</b> 5 格<br>
+                    • <b>Anticlockwise 90°</b>：轉成向上 <b>Vertical</b> → <b>(0, 5)</b><br>
+                    • <b>Clockwise 90°</b>：轉成向下 <b>Vertical</b> → <b>(0, -5)</b>
+                  </p>
+                </div>
+                <div class="step-box" style="margin-top:auto;background:#fff8f3;border-color:#fed7aa;">
+                  <h4><span class="tag violet">第一條鐵律</span> x → y，y → x（數字互換！）</h4>
+                  <p style="color:var(--ink);font-weight:700;">每轉 90° 都係 <b>Horizontal ↔ Vertical</b>，所以座標裡的 <b>x 同 y 數字一定要互換</b>！</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. STEP 3: L-ARM PINWHEEL GENERAL POINT ============ -->
+      <section class="slide" aria-label="General Points">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 3 · General Points · 4-Rectangle Pinwheel</div>
+            <h2>由 (5, 0) 推去一般點：先換數字，再用「C」字睇 Quadrant</h2>
+          </div>
+          <span class="tag violet">互動探索 +10 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="pin-layout">
+            <div class="card canvas-card">
+              <div class="canvas-toolbar">
+                <div class="preset-row" id="s4Presets">
+                  <button class="ui-btn active" type="button" data-x="5" data-y="2">(5, 2)</button>
+                  <button class="ui-btn" type="button" data-x="4" data-y="1">(4, 1)</button>
+                  <button class="ui-btn" type="button" data-x="-2" data-y="4">(-2, 4)</button>
+                  <button class="ui-btn" type="button" data-x="3" data-y="-2">(3, -2)</button>
+                </div>
+                <div style="display:flex;gap:7px;">
+                  <button class="ui-btn primary" id="s4CCWBtn" type="button">⟲ Anticlockwise 90°</button>
+                  <button class="ui-btn orange" id="s4CWBtn" type="button">⟳ Clockwise 90°</button>
+                  <button class="ui-btn" id="s4ResetBtn" type="button">↺ 重設</button>
+                </div>
+              </div>
+              <div class="plot-box">
+                <canvas class="plane" id="s4PinCanvas"></canvas>
+              </div>
+              <div class="pin-readout">
+                <div>
+                  <div style="font-size:16px;color:#93c5fd;font-weight:750;" id="s4StateLabel">把 (5, 2) 當成釘住 Origin 的 5 × 2 長方形外角</div>
+                  <div class="pin-coord" id="s4CoordLabel">P(5, 2) [Quadrant I]</div>
+                </div>
+                <span class="tag teal" id="s4SwapBadge" style="font-size:16px;padding:6px 12px;">藍邊 (5) · 橙邊 (2)</span>
+              </div>
+            </div>
+
+            <div class="side-stack">
+              <div class="card info-card" style="flex:1;">
+                <strong style="font-size:17px;">唔使背 4 條正負公式！只做兩步：</strong>
+                <div class="step-box highlight">
+                  <h4><span class="tag">Step 1</span> Horizontal ↔ Vertical → 先換數字</h4>
+                  <p>睇實左圖條 <b>藍邊</b> 同 <b>橙邊</b> 一齊轉 90°：原本打橫 5 格變咗打直 5 格，打直 2 格變咗打橫 2 格，所以數字一定係 <b>2 同 5</b>。</p>
+                </div>
+                <div class="step-box" style="border-color:#fed7aa;background:#fff9f4;">
+                  <h4><span class="tag orange">Step 2</span> 用「C」字睇 Quadrant → 決定正負號</h4>
+                  <p>
+                    • <b>Anticlockwise 90°</b>：跟「C」字向前一格（<b>I → II → III → IV → I</b>）<br>
+                    • <b>Clockwise 90°</b>：沿「C」字退後一格<br>
+                    再問「左定右？上定下？」補回 (+ / −) 符號！
+                  </p>
+                </div>
+                <div class="step-box" style="margin-top:auto;">
+                  <h4>例子：將 (5, 2) 繞 Origin O 轉 90°</h4>
+                  <p>• <b>Anticlockwise</b> → Quadrant II (−, +) → <b>(-2, 5)</b><br>• <b>Clockwise</b> → Quadrant IV (+, −) → <b>(2, -5)</b></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5. PRACTICE: REPEATABLE 10-QUESTION FRAMED DRILL ============ -->
+      <section class="slide" aria-label="連續 10 題練習">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 4 · 10-Question Practice · 可重複挑戰</div>
+            <h2>連續 10 題：先點出起點同終點 Quadrant，再填入座標</h2>
+          </div>
+          <span class="tag">10 題 × 6 分 = 60 分（可重複）</span>
+        </div>
+        <div class="slide-body">
+          <div class="drill-layout">
+            <div class="card drill-left">
+              <div class="drill-top">
+                <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+                  <span class="tag" id="drProgTag">第 1 / 10 題</span>
+                  <span class="tag teal" id="drScoreTag">答對 0 / 10</span>
+                  <span class="tag orange" id="drPtsTag">本輪 0 / 60 分</span>
+                </div>
+                <button class="ui-btn" id="drRestartBtn" type="button">↺ 重新抽 10 題</button>
+              </div>
+              <div class="drill-dots" id="drDots"></div>
+              <div class="qpad" id="drQpad"></div>
+            </div>
+
+            <div class="card drill-right">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="tag" id="drQNumBadge">Question 1</span>
+                <span class="tag violet" id="drDirBadge">Anticlockwise 90°</span>
+              </div>
+              <div class="prac-q" id="drPrompt">Rotate P(4, 3) 90° anticlockwise about O</div>
+              <div class="qpad-banner" id="drBanner">① 先喺左邊座標圖按下 START 所在 Quadrant</div>
+
+              <div class="coord-inputs locked" id="drInputsWrap">
+                <span id="drPtPrefix">P' (</span>
+                <input type="text" inputmode="text" id="drPx" placeholder="x'" aria-label="x coordinate" disabled>
+                <span>,</span>
+                <input type="text" inputmode="text" id="drPy" placeholder="y'" aria-label="y coordinate" disabled>
+                <span>)</span>
+              </div>
+
+              <div style="display:flex;gap:10px;">
+                <button class="ui-btn primary" id="drActionBtn" type="button" style="flex:1;min-height:46px;font-size:16.5px;" disabled>檢查答案</button>
+              </div>
+
+              <div class="prac-feedback" id="drFeedback"></div>
+              <div class="prac-explain hidden" id="drExplain"></div>
+
+              <div class="drill-summary">
+                <span class="muted">每輪隨機出 10 題（覆蓋四個 Quadrant 及順／逆時針），可隨時按「重新抽 10 題」刷分。</span>
+                <strong id="drBestBadge" style="color:var(--teal);white-space:nowrap;"></strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="controls" aria-label="投影片控制">
+    <div class="ctrl-nav">
+      <button id="prevBtn" type="button" aria-label="上一頁">← 上一頁</button>
+      <span class="page-label" id="pageLabel">1 / 5</span>
+      <button id="nextBtn" type="button" aria-label="下一頁">下一頁 →</button>
+      <button id="fullBtn" type="button" aria-label="全屏">⛶</button>
+    </div>
+    <span class="spacer"></span>
+    <span class="key-hint">快捷鍵 <span class="hint-key">←</span><span class="hint-key">→</span></span>
+  </nav>
+</div>
+
+<script src="/js/classroom.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     Classroom SDK (5+15 + 10 + 10 + 60 = 100 pts, 7 items)
+  ========================================================= */
+  const LESSON_ID = "f2-rotate-90-origin";
+  const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
+    lessonId: LESSON_ID,
+    maxScore: 100,
+    totalItems: 7,
+    promptOnLoad: false,
+    onRestore(items) {
+      for (const item of items) {
+        const wq = document.querySelector(`.wq-item[data-qid="${item.item_id}"]`);
+        if (wq) {
+          const btn = Array.from(wq.querySelectorAll(".wq-btn")).find((b) => b.dataset.val === item.response_value);
+          if (btn) applyWarmupVisual(wq, btn, Number(item.is_correct) === 1);
+        }
+        if (item.item_id === "quiz-s5-drill") {
+          const b = document.getElementById("drBestBadge");
+          if (b) b.textContent = `最高紀錄：${Number(item.points_awarded || 0)} / 60 分`;
+        }
+      }
+    }
+  }) : null;
+
+  function sendExplore(itemId, itemTitle, responseValue, pts) {
+    if (!classroom) return;
+    const p = pts || 5;
+    classroom.submit({
+      itemId,
+      itemTitle,
+      itemType: "explore",
+      responseValue,
+      isCorrect: null,
+      pointsAwarded: p,
+      maxPoints: p,
+      promptIfMissing: true
+    });
+  }
+
+  /* =========================================================
+     Slide shell + fitStage + touch swipe
+  ========================================================= */
+  const stage = document.getElementById("stage");
+  const stageWrap = document.querySelector(".stage-wrap");
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const pageLabel = document.getElementById("pageLabel");
+  const progressBar = document.getElementById("progressBar");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const fullBtn = document.getElementById("fullBtn");
+  let index = 0;
+
+  function fitStage(){
+    const w = stageWrap.clientWidth, h = stageWrap.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.min(w / 1280, h / 720) * 0.985;
+    stage.style.transform = "scale(" + scale + ")";
+  }
+
+  function goTo(n){
+    index = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle("active", i === index));
+    pageLabel.textContent = (index + 1) + " / " + slides.length;
+    progressBar.style.width = ((index + 1) / slides.length * 100) + "%";
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === slides.length - 1;
+  }
+
+  prevBtn.addEventListener("click", () => goTo(index - 1));
+  nextBtn.addEventListener("click", () => goTo(index + 1));
+  if (fullBtn) {
+    if (!document.documentElement.requestFullscreen) fullBtn.style.display = "none";
+    else fullBtn.addEventListener("click", toggleFullscreen);
+  }
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if(document.exitFullscreen){
+      document.exitFullscreen();
+    }
+  }
+
+  let touchStartX = 0, touchStartY = 0, touchIgnore = false;
+  stageWrap.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { touchIgnore = true; return; }
+    const t = e.target;
+    touchIgnore = Boolean(t && t.closest("input, select, textarea, button, canvas"));
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stageWrap.addEventListener("touchend", (e) => {
+    if (touchIgnore || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      goTo(dx < 0 ? index + 1 : index - 1);
+    }
+  }, { passive: true });
+
+  if (window.ResizeObserver) new ResizeObserver(fitStage).observe(stageWrap);
+  window.addEventListener("resize", fitStage);
+  fitStage();
+  goTo(0);
+
+  /* =========================================================
+     Shared Canvas Coordinate Grid Helper
+  ========================================================= */
+  const C = {
+    ink: "#14213d", muted: "#647084", grid: "#ebe5da", axis: "#64748b",
+    blue: "#2563eb", orange: "#ea580c", teal: "#0f766e", violet: "#7c3aed"
+  };
+  const FONT = '"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif';
+
+  function prepCanvas(canvas, fallbackW, fallbackH) {
+    const parent = canvas.parentElement;
+    const W = (parent && parent.clientWidth > 20) ? parent.clientWidth : fallbackW;
+    const H = (parent && parent.clientHeight > 20) ? parent.clientHeight : fallbackH;
+    const dpr = 2;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    return { ctx, W, H };
+  }
+
+  function drawGrid(ctx, W, H, range) {
+    const cx = W / 2, cy = H / 2;
+    const unit = Math.min(W, H) / (range * 2 + 1.6);
+    const toX = (x) => cx + x * unit;
+    const toY = (y) => cy - y * unit;
+    const maxCols = Math.floor((W / 2) / unit - 0.8);
+    const xRange = Math.max(range, maxCols);
+
+    ctx.fillStyle = "#fcfbf8";
+    ctx.fillRect(0, 0, W, H);
+
+    // 1:1 square grid across full canvas
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = C.grid;
+    const gCols = Math.ceil((W / 2) / unit);
+    const gRows = Math.ceil((H / 2) / unit);
+    for (let i = -gCols; i <= gCols; i++) {
+      ctx.beginPath(); ctx.moveTo(toX(i), 0); ctx.lineTo(toX(i), H); ctx.stroke();
+    }
+    for (let j = -gRows; j <= gRows; j++) {
+      ctx.beginPath(); ctx.moveTo(0, toY(j)); ctx.lineTo(W, toY(j)); ctx.stroke();
+    }
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(toX(-xRange - 0.35), cy); ctx.lineTo(toX(xRange + 0.45), cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, toY(range + 0.45)); ctx.lineTo(cx, toY(-range - 0.35)); ctx.stroke();
+
+    ctx.fillStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(toX(xRange + 0.55), cy); ctx.lineTo(toX(xRange + 0.31), cy - 5); ctx.lineTo(toX(xRange + 0.31), cy + 5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, toY(range + 0.55)); ctx.lineTo(cx - 5, toY(range + 0.31)); ctx.lineTo(cx + 5, toY(range + 0.31)); ctx.closePath(); ctx.fill();
+
+    ctx.font = "800 13px " + FONT;
+    ctx.fillStyle = C.ink;
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("x", toX(xRange + 0.62), cy);
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("y", cx, toY(range + 0.62));
+
+    ctx.font = "600 11px " + FONT;
+    ctx.fillStyle = C.muted;
+    for (let i = -xRange; i <= xRange; i++) {
+      if (i === 0) continue;
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(String(i), toX(i), cy + 6);
+    }
+    for (let i = -range; i <= range; i++) {
+      if (i === 0) continue;
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i), cx - 7, toY(i));
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "top";
+    ctx.fillText("O", cx - 6, cy + 5);
+
+    return { cx, cy, unit, toX, toY };
+  }
+
+  /* =========================================================
+     Slide 2: Quadrant "C" Method Canvas + 3 Warmup Taps
+  ========================================================= */
+  const quadCanvas = document.getElementById("quadCanvas");
+  const playCBtn = document.getElementById("playCBtn");
+  const quadExplain = document.getElementById("quadExplainText");
+  const quadTag = document.getElementById("quadExploreTag");
+  let quadSelected = 0;
+  let quadAnimId = null;
+
+  function drawQuadScene(progress) {
+    const { ctx, W, H } = prepCanvas(quadCanvas, 540, 400);
+    const { cx, cy, unit } = drawGrid(ctx, W, H, 5);
+
+    const quads = [
+      { id: 1, roman: "I", sign: "(+, +)", dir: "右 · 上", x: cx + 2.7 * unit, y: cy - 2.6 * unit, rx: cx, ry: 0, rw: W - cx, rh: cy, col: "rgba(37,99,235,0.08)" },
+      { id: 2, roman: "II", sign: "(−, +)", dir: "左 · 上", x: cx - 2.7 * unit, y: cy - 2.6 * unit, rx: 0, ry: 0, rw: cx, rh: cy, col: "rgba(234,88,12,0.08)" },
+      { id: 3, roman: "III", sign: "(−, −)", dir: "左 · 下", x: cx - 2.7 * unit, y: cy + 2.6 * unit, rx: 0, ry: cy, rw: cx, rh: H - cy, col: "rgba(15,118,110,0.08)" },
+      { id: 4, roman: "IV", sign: "(+, −)", dir: "右 · 下", x: cx + 2.7 * unit, y: cy + 2.6 * unit, rx: cx, ry: cy, rw: W - cx, rh: H - cy, col: "rgba(124,58,237,0.08)" }
+    ];
+
+    quads.forEach((q, idx) => {
+      const lit = quadSelected === q.id || (progress > idx * 0.23 && progress < 1);
+      if (quadSelected === q.id || progress >= (idx + 0.15) * 0.25) {
+        ctx.fillStyle = quadSelected === q.id ? q.col.replace("0.08", "0.18") : q.col;
+        ctx.fillRect(q.rx, q.ry, q.rw, q.rh);
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 28px " + FONT;
+      ctx.fillStyle = lit ? C.blue : C.ink;
+      ctx.fillText(q.roman, q.x, q.y - 16);
+      ctx.font = "800 16px " + FONT;
+      ctx.fillStyle = C.blue;
+      ctx.fillText(q.sign, q.x, q.y + 12);
+      ctx.font = "700 12px " + FONT;
+      ctx.fillStyle = C.muted;
+      ctx.fillText(q.dir, q.x, q.y + 33);
+    });
+
+    if (progress > 0.01) {
+      const r = 3.2 * unit;
+      const startA = -0.55;
+      const totalSweep = -(Math.PI * 1.62);
+      const curA = startA + totalSweep * progress;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startA, curA, true);
+      ctx.strokeStyle = C.orange;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      const ax = cx + r * Math.cos(curA);
+      const ay = cy + r * Math.sin(curA);
+      const tangent = curA - Math.PI / 2;
+      ctx.translate(ax, ay);
+      ctx.rotate(tangent);
+      ctx.fillStyle = C.orange;
+      ctx.beginPath();
+      ctx.moveTo(10, 0); ctx.lineTo(-8, -7); ctx.lineTo(-8, 7); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      const sx = cx + r * Math.cos(startA);
+      const sy = cy + r * Math.sin(startA);
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = C.blue; ctx.fill();
+      ctx.font = "800 12px " + FONT;
+      ctx.fillStyle = C.blue;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText("起筆 I", sx + 10, sy);
+    }
+  }
+  drawQuadScene(1);
+
+  playCBtn.addEventListener("click", () => {
+    if (quadAnimId) cancelAnimationFrame(quadAnimId);
+    quadSelected = 0;
+    const t0 = performance.now();
+    const dur = 1100;
+    function step(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 2);
+      drawQuadScene(ease);
+      if (p < 1) quadAnimId = requestAnimationFrame(step);
+      else {
+        quadExplain.textContent = '一筆寫出「C」字：I → II → III → IV（＝ Anticlockwise！）';
+      }
+    }
+    quadAnimId = requestAnimationFrame(step);
+    quadTag.textContent = "已探索";
+    sendExplore("explore-s2-c-anim", '第 2 頁：「C」字 Quadrant 筆順', '播放「C」字筆順動畫');
+  });
+
+  quadCanvas.addEventListener("click", (e) => {
+    const rect = quadCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const right = x >= rect.width / 2;
+    const top = y <= rect.height / 2;
+    quadSelected = right ? (top ? 1 : 4) : (top ? 2 : 3);
+    const info = {
+      1: "Quadrant I：右 (+)、上 (+) → (+, +)",
+      2: "Quadrant II：左 (−)、上 (+) → (−, +)",
+      3: "Quadrant III：左 (−)、下 (−) → (−, −)",
+      4: "Quadrant IV：右 (+)、下 (−) → (+, −)"
+    };
+    quadExplain.textContent = info[quadSelected];
+    drawQuadScene(1);
+    quadTag.textContent = "已探索";
+    sendExplore("explore-s2-c-anim", '第 2 頁：「C」字 Quadrant 筆順', info[quadSelected]);
+  });
+
+  function applyWarmupVisual(row, btn, ok) {
+    row.querySelectorAll(".wq-btn").forEach((b) => b.classList.remove("ok", "bad"));
+    btn.classList.add(ok ? "ok" : "bad");
+    row.classList.toggle("solved", ok);
+  }
+
+  document.querySelectorAll(".wq-item").forEach((row) => {
+    const qid = row.dataset.qid;
+    const qtitle = row.dataset.qtitle;
+    const correctVal = row.dataset.correct;
+    row.querySelectorAll(".wq-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ok = btn.dataset.val === correctVal;
+        applyWarmupVisual(row, btn, ok);
+        if (classroom) {
+          classroom.submit({
+            itemId: qid,
+            itemTitle: qtitle,
+            itemType: "quiz",
+            responseValue: btn.dataset.val,
+            isCorrect: ok,
+            pointsAwarded: ok ? 5 : 0,
+            maxPoints: 5,
+            promptIfMissing: true
+          });
+        }
+      });
+    });
+  });
+
+  /* =========================================================
+     Slide 3: Pinwheel + (5, 0) Smooth Animation
+  ========================================================= */
+  const s3Canvas = document.getElementById("s3PinCanvas");
+  const s3StateLabel = document.getElementById("s3StateLabel");
+  const s3CoordLabel = document.getElementById("s3CoordLabel");
+  const s3OrientBadge = document.getElementById("s3OrientBadge");
+  let s3AngleRad = 0;
+  let s3StartArc = 0;
+  let s3AnimId = null;
+
+  function drawPinwheelBlades(ctx, cx, cy, unit, angleRad, radiusUnits) {
+    const Wlen = radiusUnits * unit;
+    const Hlen = 0.9 * unit;
+    const bladeColors = [
+      { fill: "rgba(234,88,12,0.72)", stroke: "#9a3412" },
+      { fill: "rgba(37,99,235,0.20)", stroke: "rgba(37,99,235,0.48)" },
+      { fill: "rgba(15,118,110,0.16)", stroke: "rgba(15,118,110,0.42)" },
+      { fill: "rgba(124,58,237,0.16)", stroke: "rgba(124,58,237,0.42)" }
+    ];
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-angleRad);
+
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.rotate(-k * Math.PI / 2);
+      ctx.beginPath();
+      ctx.rect(0, -Hlen, Wlen, Hlen);
+      ctx.fillStyle = bladeColors[k].fill;
+      ctx.fill();
+      ctx.lineWidth = k === 0 ? 2.4 : 1.5;
+      ctx.strokeStyle = bladeColors[k].stroke;
+      ctx.stroke();
+
+      if (k === 0) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Wlen, 0);
+        ctx.strokeStyle = "#9a3412";
+        ctx.lineWidth = 3.8;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawS3Scene(curRad, trailStartRad) {
+    const { ctx, W, H } = prepCanvas(s3Canvas, 580, 390);
+    const { cx, cy, unit, toX, toY } = drawGrid(ctx, W, H, 6);
+
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(100,116,139,0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(toX(5), toY(0)); ctx.stroke();
+    ctx.restore();
+
+    if (Math.abs(curRad - trailStartRad) > 0.02) {
+      ctx.save();
+      ctx.beginPath();
+      const ccw = curRad > trailStartRad;
+      ctx.arc(cx, cy, 5 * unit, -trailStartRad, -curRad, ccw);
+      ctx.strokeStyle = C.blue;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 5]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawPinwheelBlades(ctx, cx, cy, unit, curRad, 5);
+
+    ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = C.ink; ctx.stroke();
+
+    const px = 5 * Math.cos(curRad);
+    const py = 5 * Math.sin(curRad);
+    ctx.beginPath(); ctx.arc(toX(px), toY(py), 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = C.orange; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+
+    const rx = Math.round(px * 10) / 10;
+    const ry = Math.round(py * 10) / 10;
+    const label = `P (${Math.abs(rx) < 0.05 ? 0 : rx}, ${Math.abs(ry) < 0.05 ? 0 : ry})`;
+    ctx.font = "850 14px " + FONT;
+    const tw = ctx.measureText(label).width;
+    let bx = toX(px) + 12, by = toY(py) - 24;
+    if (bx + tw + 16 > W - 8) bx = toX(px) - tw - 26;
+    if (by < 8) by = toY(py) + 12;
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(bx, by, tw + 16, 26, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(label, bx + 8, by + 13);
+  }
+
+  function updateS3Readout(angleDeg) {
+    const norm = ((Math.round(angleDeg) % 360) + 360) % 360;
+    if (norm === 0) {
+      s3CoordLabel.textContent = "P = (5, 0)";
+      s3OrientBadge.textContent = "Horizontal (x-axis)";
+      s3OrientBadge.className = "tag orange";
+    } else if (norm === 90) {
+      s3CoordLabel.textContent = "P' = (0, 5)  ← Horizontal 變 Vertical！";
+      s3OrientBadge.textContent = "Vertical (y-axis 上)";
+      s3OrientBadge.className = "tag";
+    } else if (norm === 270) {
+      s3CoordLabel.textContent = "P' = (0, -5)  ← Horizontal 變 Vertical！";
+      s3OrientBadge.textContent = "Vertical (y-axis 下)";
+      s3OrientBadge.className = "tag";
+    } else if (norm === 180) {
+      s3CoordLabel.textContent = "P' = (-5, 0)  ← Vertical 變回 Horizontal";
+      s3OrientBadge.textContent = "Horizontal (x-axis 左)";
+      s3OrientBadge.className = "tag orange";
+    }
+  }
+
+  function animateS3To(deltaDeg, label) {
+    if (s3AnimId) cancelAnimationFrame(s3AnimId);
+    const startRad = s3AngleRad;
+    s3StartArc = startRad;
+    const targetRad = startRad + (deltaDeg * Math.PI) / 180;
+    const t0 = performance.now();
+    const dur = 620;
+    s3StateLabel.textContent = label;
+    function step(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      s3AngleRad = startRad + (targetRad - startRad) * ease;
+      drawS3Scene(s3AngleRad, s3StartArc);
+      if (p < 1) s3AnimId = requestAnimationFrame(step);
+      else {
+        s3AngleRad = targetRad;
+        updateS3Readout((s3AngleRad * 180) / Math.PI);
+        drawS3Scene(s3AngleRad, s3StartArc);
+      }
+    }
+    s3AnimId = requestAnimationFrame(step);
+    sendExplore("explore-s3-pinwheel", "第 3 頁：(5,0) 風車旋轉探索", label, 10);
+  }
+
+  document.getElementById("s3CCWBtn").addEventListener("click", () => animateS3To(90, "Anticlockwise 90°（繞固定 Origin O 一齊轉）"));
+  document.getElementById("s3CWBtn").addEventListener("click", () => animateS3To(-90, "Clockwise 90°（繞固定 Origin O 一齊轉）"));
+  document.getElementById("s3180Btn").addEventListener("click", () => animateS3To(180, "Rotate 180°（連轉兩次 90°）"));
+  document.getElementById("s3ResetBtn").addEventListener("click", () => {
+    if (s3AnimId) cancelAnimationFrame(s3AnimId);
+    s3AngleRad = 0;
+    s3StartArc = 0;
+    s3StateLabel.textContent = "初始狀態：主長方形打橫貼住 x-axis";
+    updateS3Readout(0);
+    drawS3Scene(0, 0);
+  });
+  drawS3Scene(0, 0);
+
+  /* =========================================================
+     Slide 4: L-Arm Pinwheel General Points Smooth Animation
+  ========================================================= */
+  const s4Canvas = document.getElementById("s4PinCanvas");
+  const s4StateLabel = document.getElementById("s4StateLabel");
+  const s4CoordLabel = document.getElementById("s4CoordLabel");
+  let s4Pt = { x: 5, y: 2 };
+  let s4AngleRad = 0;
+  let s4StartArc = 0;
+  let s4AnimId = null;
+
+  function quadName(x, y) {
+    if (x > 0 && y > 0) return "Quadrant I (+,+)";
+    if (x < 0 && y > 0) return "Quadrant II (−,+)";
+    if (x < 0 && y < 0) return "Quadrant III (−,−)";
+    if (x > 0 && y < 0) return "Quadrant IV (+,−)";
+    return "Axis";
+  }
+
+  function drawS4Scene(curRad, trailStartRad) {
+    const { ctx, W, H } = prepCanvas(s4Canvas, 580, 390);
+    const { cx, cy, unit, toX, toY } = drawGrid(ctx, W, H, 6);
+
+    const { x: x0, y: y0 } = s4Pt;
+    const radiusUnits = Math.hypot(x0, y0);
+    const baseMathAngle = Math.atan2(y0, x0);
+
+    // Draw the 4 pinwheel rectangle slots faintly in the background
+    const slotStyles = [
+      { fill: "rgba(234,88,12,0.08)", stroke: "rgba(234,88,12,0.28)" },
+      { fill: "rgba(37,99,235,0.08)", stroke: "rgba(37,99,235,0.28)" },
+      { fill: "rgba(15,118,110,0.08)", stroke: "rgba(15,118,110,0.28)" },
+      { fill: "rgba(124,58,237,0.08)", stroke: "rgba(124,58,237,0.28)" }
+    ];
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      const ck = Math.round(Math.cos(a)), sk = Math.round(Math.sin(a));
+      const rk = (x, y) => [x * ck - y * sk, x * sk + y * ck];
+      const [c1x, c1y] = rk(x0, 0);
+      const [c2x, c2y] = rk(x0, y0);
+      const [c3x, c3y] = rk(0, y0);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(toX(c1x), toY(c1y));
+      ctx.lineTo(toX(c2x), toY(c2y));
+      ctx.lineTo(toX(c3x), toY(c3y));
+      ctx.closePath();
+      ctx.fillStyle = slotStyles[k].fill;
+      ctx.fill();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = slotStyles[k].stroke;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (Math.abs(curRad - trailStartRad) > 0.02) {
+      ctx.save();
+      ctx.beginPath();
+      const ccw = curRad > trailStartRad;
+      ctx.arc(cx, cy, radiusUnits * unit, -(baseMathAngle + trailStartRad), -(baseMathAngle + curRad), ccw);
+      ctx.strokeStyle = C.violet;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([6, 5]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const cos = Math.cos(curRad), sin = Math.sin(curRad);
+    const rot = (x, y) => [x * cos - y * sin, x * sin + y * cos];
+    const [ax, ay] = rot(x0, 0);
+    const [px, py] = rot(x0, y0);
+    const [bx0, by0] = rot(0, y0);
+
+    // Active rotating rectangle fill
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(toX(ax), toY(ay));
+    ctx.lineTo(toX(px), toY(py));
+    ctx.lineTo(toX(bx0), toY(by0));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(37,99,235,0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(20,33,61,0.38)";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(toX(x0), toY(y0), 5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(100,116,139,0.45)"; ctx.fill();
+
+    // Blue leg (original x) & Orange leg (original y)
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(toX(ax), toY(ay));
+    ctx.strokeStyle = C.blue; ctx.lineWidth = 5; ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(toX(ax), toY(ay)); ctx.lineTo(toX(px), toY(py));
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 5; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = C.ink; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(toX(px), toY(py), 8, 0, Math.PI * 2);
+    ctx.fillStyle = C.violet; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+
+    const rx = Math.round(px * 10) / 10;
+    const ry = Math.round(py * 10) / 10;
+    const lbl = `(${Math.abs(rx) < 0.05 ? 0 : rx}, ${Math.abs(ry) < 0.05 ? 0 : ry})`;
+    ctx.font = "850 14px " + FONT;
+    const tw = ctx.measureText(lbl).width;
+    let bx = toX(px) + 12, by = toY(py) - 24;
+    if (bx + tw + 16 > W - 8) bx = toX(px) - tw - 26;
+    if (by < 8) by = toY(py) + 12;
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = C.violet; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(bx, by, tw + 16, 26, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(lbl, bx + 8, by + 13);
+  }
+
+  function updateS4Readout() {
+    const cos = Math.round(Math.cos(s4AngleRad));
+    const sin = Math.round(Math.sin(s4AngleRad));
+    const nx = s4Pt.x * cos - s4Pt.y * sin;
+    const ny = s4Pt.x * sin + s4Pt.y * cos;
+    const deg = ((Math.round((s4AngleRad * 180) / Math.PI) % 360) + 360) % 360;
+    if (deg === 0) {
+      s4CoordLabel.textContent = `P(${s4Pt.x}, ${s4Pt.y}) [${quadName(s4Pt.x, s4Pt.y)}]`;
+    } else {
+      s4CoordLabel.textContent = `(${s4Pt.x}, ${s4Pt.y}) → (${nx}, ${ny}) [${quadName(nx, ny)}]`;
+    }
+    document.getElementById("s4SwapBadge").textContent = `藍邊 (${Math.abs(s4Pt.x)}) · 橙邊 (${Math.abs(s4Pt.y)})`;
+  }
+
+  function animateS4To(targetDeg, label) {
+    if (s4AnimId) cancelAnimationFrame(s4AnimId);
+    const targetRad = (targetDeg * Math.PI) / 180;
+    // Replay smoothly from 0° so a single 90° turn from P(x0,y0) is always crystal clear
+    const startRad = 0;
+    s4AngleRad = 0;
+    s4StartArc = 0;
+    const t0 = performance.now();
+    const dur = 640;
+    s4StateLabel.textContent = label;
+    function step(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      s4AngleRad = startRad + (targetRad - startRad) * ease;
+      drawS4Scene(s4AngleRad, s4StartArc);
+      if (p < 1) s4AnimId = requestAnimationFrame(step);
+      else {
+        s4AngleRad = targetRad;
+        updateS4Readout();
+        drawS4Scene(s4AngleRad, s4StartArc);
+      }
+    }
+    s4AnimId = requestAnimationFrame(step);
+    sendExplore("explore-s4-l-arm", "第 4 頁：4-Rectangle Pinwheel 一般點", `(${s4Pt.x},${s4Pt.y}) ${label}`, 10);
+  }
+
+  document.getElementById("s4Presets").querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (s4AnimId) cancelAnimationFrame(s4AnimId);
+      document.getElementById("s4Presets").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      s4Pt = { x: Number(btn.dataset.x), y: Number(btn.dataset.y) };
+      s4AngleRad = 0;
+      s4StartArc = 0;
+      s4StateLabel.textContent = `已選取 (${s4Pt.x}, ${s4Pt.y})，點擊按鈕旋轉 90°`;
+      updateS4Readout();
+      drawS4Scene(0, 0);
+    });
+  });
+
+  document.getElementById("s4CCWBtn").addEventListener("click", () => animateS4To(90, 'Anticlockwise 90°：互換數字 ＋ 跟「C」字前進一格'));
+  document.getElementById("s4CWBtn").addEventListener("click", () => animateS4To(-90, 'Clockwise 90°：互換數字 ＋ 沿「C」字退後一格'));
+  document.getElementById("s4ResetBtn").addEventListener("click", () => {
+    if (s4AnimId) cancelAnimationFrame(s4AnimId);
+    s4AngleRad = 0;
+    s4StartArc = 0;
+    s4StateLabel.textContent = `把 (${s4Pt.x}, ${s4Pt.y}) 當成釘住 Origin 的長方形外角`;
+    updateS4Readout();
+    drawS4Scene(0, 0);
+  });
+  updateS4Readout();
+  drawS4Scene(0, 0);
+
+  window.addEventListener("resize", () => {
+    drawQuadScene(1);
+    drawS3Scene(s3AngleRad, s3StartArc);
+    drawS4Scene(s4AngleRad, s4StartArc);
+  });
+
+  /* =========================================================
+     Slide 5: Repeatable 10-Question Quadrant-Framed Drill (10 x 6 = 60 pts)
+  ========================================================= */
+  const drProgTag = document.getElementById("drProgTag");
+  const drScoreTag = document.getElementById("drScoreTag");
+  const drPtsTag = document.getElementById("drPtsTag");
+  const drDotsEl = document.getElementById("drDots");
+  const drQpad = document.getElementById("drQpad");
+  const drQNumBadge = document.getElementById("drQNumBadge");
+  const drDirBadge = document.getElementById("drDirBadge");
+  const drPrompt = document.getElementById("drPrompt");
+  const drBanner = document.getElementById("drBanner");
+  const drInputsWrap = document.getElementById("drInputsWrap");
+  const drPtPrefix = document.getElementById("drPtPrefix");
+  const drPx = document.getElementById("drPx");
+  const drPy = document.getElementById("drPy");
+  const drActionBtn = document.getElementById("drActionBtn");
+  const drFeedback = document.getElementById("drFeedback");
+  const drExplain = document.getElementById("drExplain");
+  const drRestartBtn = document.getElementById("drRestartBtn");
+
+  const PT_NAMES = ["P", "Q", "R", "S", "T", "A", "B", "C", "D", "E"];
+  const SIGN_HINT = { I: "(+, +)", II: "(−, +)", III: "(−, −)", IV: "(+, −)" };
+  const QUAD_CCW_NEXT = { I: "II", II: "III", III: "IV", IV: "I" };
+  const QUAD_CW_NEXT = { I: "IV", IV: "III", III: "II", II: "I" };
+
+  let drQueue = [];
+  let drResults = [];
+  let drIdx = 0;
+  let drCorrect = 0;
+  let drStep = 1; // 1 = pick startQ, 2 = pick endQ, 3 = enter coords, 4 = checked (ready for next)
+  let drRoundDone = false;
+
+  function shuffleArr(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function quadOf(x, y) {
+    if (x > 0 && y > 0) return "I";
+    if (x < 0 && y > 0) return "II";
+    if (x < 0 && y < 0) return "III";
+    return "IV";
+  }
+
+  function makeDrillQueue() {
+    const basePairs = [];
+    for (let a = 1; a <= 5; a++) {
+      for (let b = 1; b <= 5; b++) {
+        if (a !== b && Math.hypot(a, b) <= 5.85) basePairs.push([a, b]);
+      }
+    }
+    const quads = ["I", "II", "III", "IV"];
+    const dirs = shuffleArr(["ccw","ccw","ccw","ccw","ccw","cw","cw","cw","cw","cw"]);
+    const pickedPairs = shuffleArr(basePairs).slice(0, 10);
+
+    return pickedPairs.map(([axMag, ayMag], idx) => {
+      const q = quads[(idx + Math.floor(Math.random() * 4)) % 4];
+      const sx = (q === "I" || q === "IV") ? axMag : -axMag;
+      const sy = (q === "I" || q === "II") ? ayMag : -ayMag;
+      const dir = dirs[idx];
+      const ax = dir === "ccw" ? -sy : sy;
+      const ay = dir === "ccw" ? sx : -sx;
+      const startQ = quadOf(sx, sy);
+      const endQ = dir === "ccw" ? QUAD_CCW_NEXT[startQ] : QUAD_CW_NEXT[startQ];
+      return { name: PT_NAMES[idx], sx, sy, ax, ay, dir, startQ, endQ };
+    });
+  }
+
+  function buildDrillSvg(q, showStart, showEnd) {
+    const W = 560, H = 360, cx = 280, cy = 180, u = 26;
+    const psx = (cx + q.sx * u).toFixed(2);
+    const psy = (cy - q.sy * u).toFixed(2);
+    const pex = (cx + q.ax * u).toFixed(2);
+    const pey = (cy - q.ay * u).toFixed(2);
+    const r = (Math.hypot(q.sx, q.sy) * u).toFixed(2);
+    const sweep = q.dir === "ccw" ? 0 : 1;
+
+    let grid = "";
+    for (let i = -10; i <= 10; i++) {
+      const x = cx + i * u;
+      grid += `<line x1="${x}" y1="10" x2="${x}" y2="350" stroke="#ebe5da" stroke-width="1"/>`;
+      if (i !== 0 && i >= -8 && i <= 8) {
+        grid += `<text x="${x}" y="${cy + 14}" font-size="10.5" font-weight="600" fill="#94a3b8" text-anchor="middle">${i}</text>`;
+      }
+    }
+    for (let j = -6; j <= 6; j++) {
+      const y = cy - j * u;
+      grid += `<line x1="12" y1="${y}" x2="548" y2="${y}" stroke="#ebe5da" stroke-width="1"/>`;
+      if (j !== 0 && j >= -5 && j <= 5) {
+        grid += `<text x="${cx - 8}" y="${y + 4}" font-size="10.5" font-weight="600" fill="#94a3b8" text-anchor="end">${j}</text>`;
+      }
+    }
+
+    let extras = "";
+    if (showStart) {
+      extras += `
+        <line x1="${cx}" y1="${cy}" x2="${psx}" y2="${psy}" stroke="rgba(37,99,235,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
+        <circle cx="${psx}" cy="${psy}" r="7" fill="#2563eb" stroke="#fff" stroke-width="2.2"/>
+        <text x="${Number(psx) + (q.sx >= 0 ? 10 : -10)}" y="${Number(psy) + (q.sy >= 0 ? -10 : 16)}" font-size="13" font-weight="800" fill="#1d4ed8" text-anchor="${q.sx >= 0 ? "start" : "end"}">${q.name}(${q.sx}, ${q.sy})</text>
+      `;
+    }
+    if (showStart && showEnd) {
+      extras += `
+        <line x1="${cx}" y1="${cy}" x2="${pex}" y2="${pey}" stroke="rgba(15,118,110,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
+        <path class="qpad-arc" d="M ${psx} ${psy} A ${r} ${r} 0 0 ${sweep} ${pex} ${pey}" fill="none" stroke="#0f766e" stroke-width="3" marker-end="url(#drArrow)"/>
+        <circle cx="${pex}" cy="${pey}" r="7" fill="#0f766e" stroke="#fff" stroke-width="2.2"/>
+      `;
+    }
+
+    return `
+      <defs>
+        <marker id="drArrow" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#0f766e"/>
+        </marker>
+      </defs>
+      ${grid}
+      <line x1="12" y1="${cy}" x2="542" y2="${cy}" stroke="#64748b" stroke-width="2"/>
+      <polygon points="550,${cy} 540,${cy - 4.5} 540,${cy + 4.5}" fill="#64748b"/>
+      <text x="552" y="${cy - 8}" font-size="16" font-weight="800" fill="#14213d" text-anchor="end">x</text>
+      <line x1="${cx}" y1="350" x2="${cx}" y2="16" stroke="#64748b" stroke-width="2"/>
+      <polygon points="${cx},8 ${cx - 4.5},18 ${cx + 4.5},18" fill="#64748b"/>
+      <text x="${cx + 10}" y="18" font-size="16" font-weight="800" fill="#14213d">y</text>
+      <circle cx="${cx}" cy="${cy}" r="4.5" fill="#14213d"/>
+      <text x="${cx - 8}" y="${cy + 15}" font-size="16" font-weight="750" fill="#64748b" text-anchor="end">O</text>
+      ${extras}
+    `;
+  }
+
+  function renderDrillDots() {
+    drDotsEl.innerHTML = "";
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement("div");
+      let cls = "d-dot";
+      if (drResults[i] === true) cls += " ok";
+      else if (drResults[i] === false) cls += " bad";
+      else if (!drRoundDone && i === drIdx) cls += " cur";
+      dot.className = cls;
+      dot.textContent = String(i + 1);
+      drDotsEl.appendChild(dot);
+    }
+  }
+
+  function animateDrillArc(svgEl) {
+    const arc = svgEl.querySelector(".qpad-arc");
+    if (!arc || typeof arc.getTotalLength !== "function") return;
+    const len = arc.getTotalLength();
+    arc.style.strokeDasharray = `${len} ${len}`;
+    arc.style.strokeDashoffset = `${len}`;
+    arc.getBoundingClientRect();
+    arc.style.transition = "stroke-dashoffset 0.52s cubic-bezier(.22,1,.36,1)";
+    arc.style.strokeDashoffset = "0";
+  }
+
+  function renderDrillQuestion() {
+    renderDrillDots();
+    drProgTag.textContent = `第 ${drIdx + 1} / 10 題`;
+    drScoreTag.textContent = `答對 ${drCorrect} / 10`;
+    drPtsTag.textContent = `本輪 ${drCorrect * 6} / 60 分`;
+
+    const q = drQueue[drIdx];
+    drStep = 1;
+    drQNumBadge.textContent = `Question ${drIdx + 1}`;
+    drDirBadge.className = "tag " + (q.dir === "ccw" ? "violet" : "orange");
+    drDirBadge.textContent = q.dir === "ccw" ? "Anticlockwise 90°" : "Clockwise 90°";
+    drPrompt.innerHTML = `Rotate <span class="num">${q.name}(${q.sx}, ${q.sy})</span> 90° <b>${q.dir === "ccw" ? "anticlockwise" : "clockwise"}</b> about O`;
+    drBanner.className = "qpad-banner";
+    drBanner.textContent = "① 先喺左邊座標圖按下 START 所在 Quadrant";
+
+    drPtPrefix.textContent = `${q.name}' (`;
+    drInputsWrap.classList.add("locked");
+    drPx.value = "";
+    drPy.value = "";
+    drPx.disabled = true;
+    drPy.disabled = true;
+    drActionBtn.textContent = "檢查答案";
+    drActionBtn.className = "ui-btn primary";
+    drActionBtn.disabled = true;
+    drFeedback.textContent = "";
+    drExplain.className = "prac-explain hidden";
+    drExplain.innerHTML = "";
+
+    drQpad.innerHTML = `
+      <div class="qpad-grid">
+        <button type="button" class="qpad-cell" data-q="II"><span>II</span></button>
+        <button type="button" class="qpad-cell" data-q="I"><span>I</span></button>
+        <button type="button" class="qpad-cell" data-q="III"><span>III</span></button>
+        <button type="button" class="qpad-cell" data-q="IV"><span>IV</span></button>
+      </div>
+      <svg class="qpad-svg" viewBox="0 0 560 360" preserveAspectRatio="xMidYMid meet">${buildDrillSvg(q, false, false)}</svg>
+    `;
+    const svgEl = drQpad.querySelector(".qpad-svg");
+
+    function setPadBadge(quad, kind) {
+      const cell = drQpad.querySelector(`.qpad-cell[data-q="${quad}"]`);
+      if (!cell) return;
+      cell.classList.add(kind === "start" ? "is-start" : "is-end");
+      const badge = document.createElement("span");
+      badge.className = "qpad-badge " + kind;
+      badge.textContent = kind === "start" ? "START" : "END";
+      if (quad === "III" || quad === "IV") cell.prepend(badge);
+      else cell.appendChild(badge);
+    }
+
+    drQpad.querySelectorAll(".qpad-cell").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        const picked = cell.dataset.q;
+        if (drStep === 1) {
+          if (picked === q.startQ) {
+            setPadBadge(q.startQ, "start");
+            svgEl.innerHTML = buildDrillSvg(q, true, false);
+            drStep = 2;
+            drBanner.className = "qpad-banner step2";
+            drBanner.textContent = "② 再按下 Rotate 90° 後嘅 END Quadrant";
+            drFeedback.textContent = "";
+          } else {
+            cell.classList.add("flash-bad");
+            setTimeout(() => cell.classList.remove("flash-bad"), 380);
+            drFeedback.style.color = "var(--orange)";
+            drFeedback.textContent = "睇下起點左右、上下正負號，再揀一次！";
+          }
+        } else if (drStep === 2) {
+          if (picked === q.endQ) {
+            setPadBadge(q.endQ, "end");
+            svgEl.innerHTML = buildDrillSvg(q, true, true);
+            animateDrillArc(svgEl);
+            drStep = 3;
+            drBanner.className = "qpad-banner step3";
+            drBanner.textContent = `③ 落入 Quadrant ${q.endQ} ${SIGN_HINT[q.endQ]} → 填入 (${q.name}'x, ${q.name}'y)`;
+            drInputsWrap.classList.remove("locked");
+            drPx.disabled = false;
+            drPy.disabled = false;
+            drActionBtn.disabled = false;
+            drFeedback.textContent = "";
+            setTimeout(() => drPx.focus(), 20);
+          } else {
+            cell.classList.add("flash-bad");
+            setTimeout(() => cell.classList.remove("flash-bad"), 380);
+            drFeedback.style.color = "var(--orange)";
+            drFeedback.textContent = '留意 Anticlockwise / Clockwise 方向，跟「C」字再揀一次！';
+          }
+        }
+      });
+    });
+  }
+
+  function handleDrillAction() {
+    if (drRoundDone) {
+      startDrillRound();
+      return;
+    }
+    if (drStep === 4) {
+      drIdx += 1;
+      renderDrillQuestion();
+      return;
+    }
+    if (drStep !== 3) return;
+
+    const vx = parseInt(drPx.value.trim(), 10);
+    const vy = parseInt(drPy.value.trim(), 10);
+    if (Number.isNaN(vx) || Number.isNaN(vy)) {
+      drFeedback.style.color = "var(--orange)";
+      drFeedback.textContent = "請填妥 x' 同 y' 兩個整數！";
+      return;
+    }
+
+    const q = drQueue[drIdx];
+    const ok = vx === q.ax && vy === q.ay;
+    drResults[drIdx] = ok;
+    if (ok) drCorrect += 1;
+
+    drPx.disabled = true;
+    drPy.disabled = true;
+    drStep = 4;
+    renderDrillDots();
+    drScoreTag.textContent = `答對 ${drCorrect} / 10`;
+    drPtsTag.textContent = `本輪 ${drCorrect * 6} / 60 分`;
+
+    const dirTxt = q.dir === "ccw" ? "anticlockwise" : "clockwise";
+    if (ok) {
+      drFeedback.style.color = "var(--teal)";
+      drFeedback.textContent = `✓ 答對！${q.name}'(${q.ax}, ${q.ay})（+6 分）`;
+      drExplain.className = "prac-explain";
+    } else {
+      drFeedback.style.color = "var(--orange)";
+      drFeedback.textContent = `✗ 正解係 ${q.name}'(${q.ax}, ${q.ay})（你寫了 (${vx}, ${vy})）`;
+      drExplain.className = "prac-explain err";
+    }
+    drExplain.innerHTML = `<b>兩步拆解：</b>① ${Math.abs(q.sx)} 同 ${Math.abs(q.sy)} 互換為 ${Math.abs(q.ax)} 同 ${Math.abs(q.ay)}；② Q ${q.startQ} ${dirTxt} 90° → Q ${q.endQ} ${SIGN_HINT[q.endQ]} → <b>(${q.ax}, ${q.ay})</b>`;
+
+    if (drIdx === 9) {
+      drRoundDone = true;
+      const pts = drCorrect * 6;
+      drProgTag.textContent = "本輪完成！";
+      drBanner.className = "qpad-banner step3";
+      drBanner.textContent = `🎉 完成 10 題！答對 ${drCorrect} / 10 題，獲得 ${pts} / 60 分`;
+      drActionBtn.textContent = "↻ 再玩一輪（新 10 題）";
+      drActionBtn.className = "ui-btn teal";
+      if (classroom) {
+        classroom.submit({
+          itemId: "quiz-s5-drill",
+          itemTitle: "第 5 頁：連續 10 題四象限引導練習",
+          itemType: "quiz",
+          responseValue: `${drCorrect}/10 題正確（${pts}/60 分）`,
+          isCorrect: drCorrect >= 6,
+          pointsAwarded: pts,
+          maxPoints: 60,
+          promptIfMissing: true
+        });
+      }
+    } else {
+      drActionBtn.textContent = "下一題 →";
+      drActionBtn.className = "ui-btn primary";
+    }
+  }
+
+  function startDrillRound() {
+    drQueue = makeDrillQueue();
+    drResults = [];
+    drIdx = 0;
+    drCorrect = 0;
+    drRoundDone = false;
+    renderDrillQuestion();
+  }
+
+  drActionBtn.addEventListener("click", handleDrillAction);
+  drRestartBtn.addEventListener("click", startDrillRound);
+  drPx.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!drPy.value.trim()) drPy.focus();
+      else handleDrillAction();
+    }
+  });
+  drPy.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); handleDrillAction(); }
+  });
+
+  startDrillRound();
+
+  /* =========================================================
+     Keyboard shortcuts
+  ========================================================= */
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+      if (e.key === " " && (tag === "BUTTON" || tag === "INPUT")) return;
+      e.preventDefault(); goTo(index + 1);
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      e.preventDefault(); goTo(index - 1);
+    } else if (e.key === "Home") { e.preventDefault(); goTo(0); }
+    else if (e.key === "End") { e.preventDefault(); goTo(slides.length - 1); }
+    else if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFullscreen(); }
+  });
+})();
+</script>
+</body>
+</html>

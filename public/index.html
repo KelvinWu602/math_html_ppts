@@ -200,6 +200,7 @@
       gap: 14px;
     }
     .lesson-card {
+      min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -252,7 +253,7 @@
       .card { padding: 16px 16px; border-radius: 18px; }
       .lesson-foot { flex-wrap: wrap; }
       .filters { width: 100%; }
-      .filters select { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; min-height: 40px; }
+      .filters select, .filters input { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; min-height: 40px; }
     }
 
     table {
@@ -288,14 +289,28 @@
       align-items: center;
       gap: 10px;
     }
-    select {
+    select, input.filter-input {
       font: inherit;
       font-size: 13px;
-      padding: 7px 11px;
+      padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--line);
       background: #fcfbf8;
       color: var(--ink);
+    }
+    input.filter-input {
+      min-width: 210px;
+    }
+    input.filter-input:focus, select:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .filter-bar-card {
+      padding: 16px 22px;
+      background: linear-gradient(155deg, #ffffff 0%, #f8fbff 100%);
+      border-color: #dbe5f5;
     }
     .table-wrap { overflow-x: auto; }
   </style>
@@ -323,9 +338,57 @@
           <div class="card-kicker">Interactive Presentations</div>
           <h2>課堂互動 HTML 簡報</h2>
         </div>
-        <span class="tag teal">3 個單元已上線</span>
+        <span class="tag teal">6 個單元已上線</span>
       </div>
       <div class="lesson-grid">
+        <article class="lesson-card featured">
+          <div>
+            <span class="tag teal">F1–F3 · Algebra Revision</span>
+            <h3>F1-3 Form Algebra Revision</h3>
+            <p>代數式展開與化簡完整版：幾何維度圖解、分配律與負括號、田字相乘法、三條恆等式面積拼圖、單項平方 vs 多項式、6 題常犯錯誤診所、DSE 9 大應用及 40 題分級實戰（共 100 分）。</p>
+          </div>
+          <div class="lesson-foot">
+            <span class="lesson-id">f1-3-algebra-revision</span>
+            <a class="btn" href="/lessons/f1-3-algebra-revision.html">開啟簡報 →</a>
+          </div>
+        </article>
+
+        <article class="lesson-card featured">
+          <div>
+            <span class="tag">F1 · Chapter 6</span>
+            <h3>Polynomial Terminology：多項式核心術語</h3>
+            <p>中文講解配英文名詞：重溫多變量高次方 Like Terms、Coefficient、Degree of Term、表格法求 Degree of Polynomial 同 Constant Term，每步即戰 10 題（共 50 題 100 分）。</p>
+          </div>
+          <div class="lesson-foot">
+            <span class="lesson-id">f1-ch6-polynomial-terminology</span>
+            <a class="btn" href="/lessons/f1-ch6-polynomial-terminology.html">開啟簡報 →</a>
+          </div>
+        </article>
+
+        <article class="lesson-card featured">
+          <div>
+            <span class="tag orange">F2 · Coordinate Geometry</span>
+            <h3>Rotate 90° about the Origin</h3>
+            <p>中文講解配英文數學名詞：用「C」字 Quadrant 法、動態 4-Rectangle Pinwheel 示範 (5, 0) 與一般點，再玩可重複挑戰的連續 10 題四象限引導練習（共 100 分）。</p>
+          </div>
+          <div class="lesson-foot">
+            <span class="lesson-id">f2-rotate-90-origin</span>
+            <a class="btn" href="/lessons/f2-rotate-90-origin.html">開啟簡報 →</a>
+          </div>
+        </article>
+
+        <article class="lesson-card featured">
+          <div>
+            <span class="tag">F1 · Chapter 6</span>
+            <h3>1 至 10 平方與立方速記與實戰</h3>
+            <p>配合 6.1 指數律：幾何直覺、1–10 總表抽背牆、兩關共 18 組立方重點配對、正向 10 題衝刺，以及反轉寫出底數與次方 10 題衝刺（共 100 分）。</p>
+          </div>
+          <div class="lesson-foot">
+            <span class="lesson-id">f1-ch6-squares-cubes</span>
+            <a class="btn" href="/lessons/f1-ch6-squares-cubes.html">開啟簡報 →</a>
+          </div>
+        </article>
+
         <article class="lesson-card featured">
           <div>
             <span class="tag orange">F2 · Chapter 7</span>
@@ -349,18 +412,32 @@
             <a class="btn" href="/lessons/f4-ch4-completing-the-square.html">開啟簡報 →</a>
           </div>
         </article>
+      </div>
+    </section>
 
-        <article class="lesson-card">
-          <div>
-            <span class="tag">Sample · Algebra</span>
-            <h3>Lesson 1: Linear Equations &amp; Slope</h3>
-            <p>斜率探索滑桿與兩道基礎練習題，可作為日後快速新增單元簡報的範例。</p>
-          </div>
-          <div class="lesson-foot">
-            <span class="lesson-id">linear-equations-01</span>
-            <a class="btn" href="/lessons/linear-equations.html">開啟簡報 →</a>
-          </div>
-        </article>
+    <section class="card filter-bar-card">
+      <div class="card-head" style="margin-bottom: 10px;">
+        <div>
+          <div class="card-kicker">Global Board Filters · 同步篩選所有看板</div>
+          <h2 style="font-size: 17px;">按學生姓名及單元 (Deck) 篩選以下全部數據</h2>
+        </div>
+        <span class="tag" id="filterStatusBadge">顯示全部學生與單元</span>
+      </div>
+      <div class="filters">
+        <select id="lessonFilter" aria-label="篩選單元 Deck">
+          <option value="">全部單元 (All Decks)</option>
+          <option value="f1-3-algebra-revision">F1-3 Form Algebra Revision</option>
+          <option value="f1-ch6-polynomial-terminology">F1 Ch.6 Polynomial Terminology</option>
+          <option value="f2-rotate-90-origin">F2 Rotate 90° about Origin</option>
+          <option value="f1-ch6-squares-cubes">F1 Ch.6 平方與立方速記</option>
+          <option value="f2-ch7-cumulative-frequency">F2 Ch.7 Cumulative Frequency</option>
+          <option value="f4-ch4-completing-the-square">F4 Ch.4 Completing the Square</option>
+        </select>
+        <select id="studentFilter" aria-label="按學生姓名選擇">
+          <option value="">全部學生（按姓名排序）</option>
+        </select>
+        <input id="studentSearchInput" class="filter-input" type="search" placeholder="搜尋學生姓名或學號..." aria-label="搜尋學生姓名或學號">
+        <button class="soft hidden" id="clearFilterBtn" type="button">清除全部篩選</button>
       </div>
     </section>
 
@@ -374,7 +451,7 @@
           <span class="tag" id="studentCount">0 位學生</span>
         </div>
         <div class="table-wrap" id="leaderboardContainer"></div>
-        <p class="muted" style="margin: 10px 0 0;">提示：點選龍虎榜上的學生，可在下方即時篩選該學生的逐題作答記錄。</p>
+        <p class="muted" style="margin: 10px 0 0;">提示：點選龍虎榜上的學生，即可同步篩選所有看板的該名學生紀錄。</p>
       </section>
 
       <section class="card">
@@ -395,18 +472,7 @@
           <div class="card-kicker">Individual Question &amp; Activity Log</div>
           <h2>逐題作答與互動探索明細</h2>
         </div>
-        <div class="filters">
-          <select id="lessonFilter" aria-label="篩選單元">
-            <option value="">全部單元</option>
-            <option value="f2-ch7-cumulative-frequency">F2 Ch.7 Cumulative Frequency</option>
-            <option value="f4-ch4-completing-the-square">F4 Ch.4 Completing the Square</option>
-            <option value="linear-equations-01">Lesson 1: Linear Equations</option>
-          </select>
-          <select id="studentFilter" aria-label="篩選學生">
-            <option value="">全部學生</option>
-          </select>
-          <button class="soft hidden" id="clearFilterBtn" type="button">清除篩選</button>
-        </div>
+        <span class="tag teal" id="responseCountTag">0 筆紀錄</span>
       </div>
       <div class="table-wrap" id="responsesContainer"></div>
     </section>
@@ -422,10 +488,14 @@
     const refreshBtn = document.getElementById("refreshBtn");
     const lessonFilter = document.getElementById("lessonFilter");
     const studentFilter = document.getElementById("studentFilter");
+    const studentSearchInput = document.getElementById("studentSearchInput");
     const clearFilterBtn = document.getElementById("clearFilterBtn");
+    const filterStatusBadge = document.getElementById("filterStatusBadge");
+    const responseCountTag = document.getElementById("responseCountTag");
 
     let pollingEnabled = true;
     let pollTimer = null;
+    let searchTimer = null;
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -435,15 +505,28 @@
         .replace(/"/g, "&quot;");
     }
 
-    function updateStudentDropdown(leaderboard) {
+    function updateFilterStatus() {
+      const parts = [];
+      if (lessonFilter.value) parts.push(`Deck：${lessonFilter.options[lessonFilter.selectedIndex].text}`);
+      if (studentFilter.value) parts.push(`學生：${studentFilter.options[studentFilter.selectedIndex].text}`);
+      if (studentSearchInput.value.trim()) parts.push(`搜尋：「${studentSearchInput.value.trim()}」`);
+      const hasFilter = parts.length > 0;
+      clearFilterBtn.classList.toggle("hidden", !hasFilter);
+      filterStatusBadge.textContent = hasFilter ? parts.join(" · ") : "顯示全部學生與單元";
+      filterStatusBadge.className = hasFilter ? "tag orange" : "tag";
+    }
+
+    function updateStudentDropdown(students) {
       const current = studentFilter.value;
-      const opts = ['<option value="">全部學生</option>'].concat(
-        leaderboard.map((row) =>
+      const opts = ['<option value="">全部學生（按姓名排序）</option>'].concat(
+        students.map((row) =>
           `<option value="${escapeHtml(row.student_code)}">${escapeHtml(row.student_name)} (${escapeHtml(row.student_code)})</option>`
         )
       );
       studentFilter.innerHTML = opts.join("");
-      studentFilter.value = current;
+      if (current && students.some((s) => s.student_code === current)) {
+        studentFilter.value = current;
+      }
     }
 
     function renderLeaderboard(rows) {
@@ -487,9 +570,10 @@
 
     function renderActivity(rows) {
       if (!rows.length) {
-        activityContainer.innerHTML = `<p class="empty">暫時未有單元進度記錄。</p>`;
+        activityContainer.innerHTML = `<p class="empty">暫時未有符合篩選條件的單元進度記錄。</p>`;
         return;
       }
+      const selectedStudent = studentFilter.value;
       activityContainer.innerHTML = `
         <table>
           <thead>
@@ -502,7 +586,7 @@
           </thead>
           <tbody>
             ${rows.map((row) => `
-              <tr>
+              <tr class="clickable-row ${selectedStudent === row.student_code ? "selected" : ""}" data-student="${escapeHtml(row.student_code)}">
                 <td><strong>${escapeHtml(row.student_name)}</strong> <span class="muted">(${escapeHtml(row.student_code)})</span></td>
                 <td><span class="muted">${escapeHtml(row.lesson_id)}</span></td>
                 <td><strong>${Number(row.score)}</strong> / ${Number(row.max_score)}</td>
@@ -514,11 +598,17 @@
           </tbody>
         </table>
       `;
+      activityContainer.querySelectorAll("tr[data-student]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const code = tr.dataset.student;
+          studentFilter.value = studentFilter.value === code ? "" : code;
+          loadScoreboard();
+        });
+      });
     }
 
     function renderResponses(rows) {
-      const hasFilter = Boolean(lessonFilter.value || studentFilter.value);
-      clearFilterBtn.classList.toggle("hidden", !hasFilter);
+      if (responseCountTag) responseCountTag.textContent = `${rows.length} 筆紀錄`;
 
       if (!rows.length) {
         responsesContainer.innerHTML = `<p class="empty">未有符合條件的逐題作答或互動記錄。</p>`;
@@ -562,16 +652,18 @@
 
     async function loadScoreboard() {
       try {
+        updateFilterStatus();
         const params = new URLSearchParams();
         if (lessonFilter.value) params.set("lessonId", lessonFilter.value);
         if (studentFilter.value) params.set("studentCode", studentFilter.value);
+        if (studentSearchInput.value.trim()) params.set("q", studentSearchInput.value.trim());
         const query = params.toString() ? `?${params.toString()}` : "";
 
         const res = await fetch(`/api/scoreboard${query}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
-        updateStudentDropdown(data.leaderboard || []);
+        updateStudentDropdown(data.students || data.leaderboard || []);
         renderLeaderboard(data.leaderboard || []);
         renderActivity(data.recentActivity || []);
         renderResponses(data.responses || []);
@@ -597,9 +689,14 @@
     refreshBtn.addEventListener("click", loadScoreboard);
     lessonFilter.addEventListener("change", loadScoreboard);
     studentFilter.addEventListener("change", loadScoreboard);
+    studentSearchInput.addEventListener("input", () => {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadScoreboard, 180);
+    });
     clearFilterBtn.addEventListener("click", () => {
       lessonFilter.value = "";
       studentFilter.value = "";
+      studentSearchInput.value = "";
       loadScoreboard();
     });
 

@@ -1,0 +1,2109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Polynomial Terminology：多項式核心術語全攻略｜F1 Ch.6</title>
+<style>
+  :root{
+    --paper:#f7f4ed;
+    --card:#ffffff;
+    --ink:#14213d;
+    --muted:#647084;
+    --line:#e6dfd2;
+    --blue:#2563eb;
+    --blue-soft:#eaf1ff;
+    --orange:#ea580c;
+    --orange-soft:#fff0e6;
+    --teal:#0f766e;
+    --teal-soft:#e6f5f2;
+    --violet:#7c3aed;
+    --violet-soft:#f1eafe;
+    --shadow:0 14px 34px rgba(20,33,61,.09);
+    --radius:22px;
+    --font:"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:var(--font);
+    background:#0b1220;
+    color:var(--ink);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;}
+  .progress-track{
+    position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.1);z-index:30;
+  }
+  #progressBar{height:100%;width:9%;background:linear-gradient(90deg,var(--blue),#38bdf8);transition:width .35s ease;}
+  .stage-wrap{
+    position:relative;flex:1 1 auto;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #stage{
+    position:relative;width:1280px;height:720px;flex:0 0 auto;
+    transform-origin:center center;border-radius:20px;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.45);
+    background:var(--paper);
+  }
+  .slide{
+    position:absolute;inset:0;padding:26px 42px 22px;
+    background:var(--paper);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translateX(18px);
+    transition:opacity .3s ease,transform .3s ease,visibility .3s;
+    display:flex;flex-direction:column;
+    font-size:16px;
+  }
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);}
+  .eyebrow{
+    font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--blue);line-height:1.3;
+  }
+  .slide-head{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;}
+  .slide-head h2{
+    margin:4px 0 0;font-size:29px;line-height:1.15;letter-spacing:-.025em;font-weight:850;
+  }
+  .slide-body{flex:1;min-height:0;margin-top:12px;display:flex;flex-direction:column;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .muted{color:var(--muted);}
+  .hidden{display:none !important;}
+  .tag{
+    display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
+    background:var(--blue-soft);color:var(--blue);font-size:15px;font-weight:800;letter-spacing:.02em;
+    white-space:nowrap;
+  }
+  .tag.orange{background:var(--orange-soft);color:var(--orange);}
+  .tag.teal{background:var(--teal-soft);color:var(--teal);}
+  .tag.violet{background:var(--violet-soft);color:var(--violet);}
+  .num{font-variant-numeric:tabular-nums;}
+
+  /* ---------- clean math typography ---------- */
+  .math{font-variant-numeric:tabular-nums;letter-spacing:.01em;}
+  .math i{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;padding-right:1px;}
+  .math sup{font-size:.64em;line-height:0;vertical-align:super;font-weight:800;font-style:normal;margin-left:1px;}
+
+  button.ui-btn{
+    appearance:none;font:inherit;font-weight:750;font-size:16px;
+    border-radius:11px;padding:8px 13px;min-height:38px;cursor:pointer;
+    border:1px solid var(--line);background:#fcfbf8;color:var(--ink);
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:background .15s,border-color .15s,transform .12s,color .15s;
+  }
+  button.ui-btn:hover{border-color:#b8c4d8;background:#f4f7fc;}
+  button.ui-btn:active{transform:translateY(1px);}
+  button.ui-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+  button.ui-btn.primary:hover{background:#1d4ed8;}
+  button.ui-btn.orange{background:var(--orange);border-color:var(--orange);color:#fff;}
+  button.ui-btn.teal{background:var(--teal);border-color:var(--teal);color:#fff;}
+  button.ui-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+  button.ui-btn:disabled{opacity:.42;cursor:default;}
+
+  /* ---------- bottom controls ---------- */
+  .controls{
+    position:relative;flex:0 0 auto;z-index:30;
+    min-height:52px;padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;
+    background:rgba(7,12,22,.94);color:#dbe5f5;font-size:13px;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .ctrl-nav{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;}
+  .controls button{
+    appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+    color:#f8fafc;font:inherit;font-weight:700;min-height:36px;padding:0 13px;border-radius:10px;
+    cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:background .15s,border-color .15s,transform .15s,opacity .15s;
+  }
+  .controls button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);}
+  .controls button:active{transform:translateY(1px);}
+  .controls button:disabled{opacity:.38;cursor:default;}
+  .controls .page-label{min-width:58px;text-align:center;font-variant-numeric:tabular-nums;color:#aebbd0;font-weight:750;}
+  .step-jump{display:inline-flex;align-items:center;gap:4px;}
+  .step-jump button{min-height:30px;padding:0 9px;font-size:11.5px;border-radius:8px;color:#cbd5e1;}
+  .step-jump button.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .controls .key-hint{margin-left:4px;color:#8ea3c2;font-size:12px;}
+  .controls .hint-key{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:5px;font-size:11px;color:#aebbd0;margin:0 2px;}
+  @media (max-width: 1024px), (pointer: coarse){
+    .controls{padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px));}
+    .controls button{min-height:40px;padding:0 14px;font-size:13.5px;}
+    .controls .key-hint, .step-jump{display:none;}
+  }
+  @media (max-width: 680px){
+    .ctrl-nav{width:100%;justify-content:space-between;}
+    .ctrl-nav #prevBtn, .ctrl-nav #nextBtn{flex:1;max-width:140px;}
+  }
+
+  /* ---------- slide 1: cover ---------- */
+  .title-slide{
+    background:
+      radial-gradient(900px 520px at 84% 28%,rgba(37,99,235,.28),transparent 62%),
+      radial-gradient(700px 500px at 12% 100%,rgba(15,118,110,.26),transparent 64%),
+      #0c1730;
+    color:#f8fafc;padding:44px 58px 40px;overflow:hidden;
+  }
+  .title-slide::before{
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.11) 1px,transparent 1.5px);
+    background-size:26px 26px;opacity:.55;pointer-events:none;
+  }
+  .title-top{position:relative;display:flex;align-items:center;gap:12px;font-size:16px;letter-spacing:.04em;color:#aebed8;}
+  .chapter-chip{
+    padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+    font-weight:800;color:#fff;letter-spacing:.04em;
+  }
+  .cover-grid{position:relative;display:grid;grid-template-columns:1.12fr .88fr;gap:34px;align-items:center;flex:1;z-index:2;}
+  .title-slide .eyebrow{color:#7dd3fc;font-size:15px;}
+  .title-slide h1{margin:12px 0 0;font-size:48px;line-height:1.14;letter-spacing:-.03em;font-weight:850;}
+  .title-slide h1 span{color:#fdba74;position:relative;display:inline-block;}
+  .title-slide h1 span::after{
+    content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;border-radius:6px;
+    background:rgba(234,88,12,.32);z-index:-1;
+  }
+  .title-sub{margin:18px 0 0;font-size:19px;line-height:1.58;color:#cbd8ee;font-weight:500;}
+  .title-tags{display:flex;gap:9px;margin-top:24px;flex-wrap:wrap;}
+  .title-tags span{
+    padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.14);font-size:16px;font-weight:700;color:#e6eefb;
+  }
+  .anatomy-card{
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+    border-radius:22px;padding:24px;backdrop-filter:blur(10px);
+    display:flex;flex-direction:column;gap:14px;
+  }
+  .anatomy-expr{
+    background:#081022;border:1px solid rgba(255,255,255,.14);border-radius:16px;
+    padding:18px 16px;text-align:center;font-size:36px;font-weight:900;color:#fff;letter-spacing:.02em;
+  }
+  .anatomy-expr .hl-c{color:#fdba74;}
+  .anatomy-expr .hl-v{color:#93c5fd;}
+  .anatomy-expr .hl-k{color:#6ee7b7;}
+  .anatomy-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .anat-item{
+    padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  }
+  .anat-item b{display:block;font-size:15px;color:#7dd3fc;letter-spacing:.03em;text-transform:uppercase;}
+  .anat-item span{display:block;margin-top:3px;font-size:16px;color:#e2e8f0;font-weight:650;}
+
+  /* ---------- concept grids & panels ---------- */
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;min-height:0;}
+  .three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;flex:1;min-height:0;}
+  .concept-card{padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .rule-box{
+    padding:12px 15px;border-radius:15px;border:1px solid var(--line);background:#fcfbf8;
+    display:flex;flex-direction:column;gap:5px;
+  }
+  .rule-box.warn{background:#fff6ef;border-color:#fed7aa;}
+  .rule-box.good{background:#f0fdf9;border-color:#99f6e4;}
+  .rule-box.blue{background:#f2f6ff;border-color:#bfdbfe;}
+  .rule-box h4{margin:0;font-size:17px;display:flex;align-items:center;gap:8px;}
+  .rule-box p{margin:0;font-size:16px;color:var(--muted);line-height:1.45;}
+
+  .big-term-chip{
+    display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border-radius:14px;
+    background:var(--ink);color:#fff;font-size:32px;font-weight:900;
+  }
+  .ex-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+  .ex-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0;}
+  .cmp-col{
+    padding:14px 16px;border-radius:16px;border:1.5px solid var(--line);display:flex;flex-direction:column;gap:9px;
+  }
+  .cmp-col.like{background:#f1fcf9;border-color:#99f6e4;}
+  .cmp-col.trap{background:#fff6ef;border-color:#fed7aa;}
+  .cmp-item{
+    padding:10px 13px;border-radius:12px;background:#fff;border:1px solid rgba(20,33,61,.09);
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+  }
+  .cmp-math{font-size:25px;font-weight:900;color:var(--ink);}
+  .cmp-why{font-size:16px;font-weight:700;color:var(--muted);text-align:right;}
+
+  /* ---------- quiz shared layout ---------- */
+  .quiz-shell{display:grid;grid-template-columns:1.38fr .62fr;gap:16px;flex:1;min-height:0;}
+  .quiz-main{padding:18px 22px;display:flex;flex-direction:column;gap:11px;min-height:0;}
+  .quiz-side{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .drill-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .drill-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;}
+  .d-dot{
+    height:26px;border-radius:8px;border:1px solid var(--line);background:#fcfbf8;
+    font-size:15px;font-weight:850;display:flex;align-items:center;justify-content:center;color:var(--muted);
+  }
+  .d-dot.cur{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);outline:2px solid var(--blue);outline-offset:1px;}
+  .d-dot.ok{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .d-dot.bad{background:var(--orange);border-color:var(--orange);color:#fff;}
+
+  .q-banner{
+    padding:16px 20px;border-radius:18px;background:#fcfbf8;border:1.5px solid var(--line);
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .q-ask{font-size:17px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .q-expr{font-size:38px;font-weight:900;color:var(--ink);letter-spacing:.01em;line-height:1.25;}
+
+  /* Step 1 Multi-select grid */
+  .mc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0;}
+  .mc-card{
+    appearance:none;border:2px solid var(--line);border-radius:16px;background:#fff;
+    padding:12px 18px;cursor:pointer;text-align:left;font:inherit;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    touch-action:manipulation;transition:border-color .14s,background .14s,transform .1s;
+  }
+  .mc-card:hover{border-color:#93c5fd;background:#f8fbff;}
+  .mc-card.picked{border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 2px rgba(37,99,235,.15);}
+  .mc-card.res-ok{border-color:var(--teal);background:var(--teal-soft);}
+  .mc-card.res-bad{border-color:var(--orange);background:var(--orange-soft);}
+  .mc-card.res-miss{border-color:var(--teal);border-style:dashed;background:#f2fdf9;}
+  .mc-card:disabled{cursor:default;}
+  .mc-left{display:flex;align-items:center;gap:14px;}
+  .mc-letter{
+    width:34px;height:34px;border-radius:9px;background:#f1f5f9;color:var(--ink);
+    font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .mc-card.picked .mc-letter{background:var(--blue);color:#fff;}
+  .mc-card.res-ok .mc-letter, .mc-card.res-miss .mc-letter{background:var(--teal);color:#fff;}
+  .mc-card.res-bad .mc-letter{background:var(--orange);color:#fff;}
+  .mc-val{font-size:30px;font-weight:900;color:var(--ink);}
+  .mc-state{font-size:16px;font-weight:850;white-space:nowrap;}
+
+  .q-foot{
+    margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+  .q-feedback{
+    flex:1;padding:10px 14px;border-radius:12px;font-size:16px;font-weight:750;line-height:1.45;
+    background:#f8fafc;border:1px solid var(--line);color:var(--muted);min-height:44px;
+    display:flex;align-items:center;
+  }
+  .q-feedback.ok{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;}
+  .q-feedback.bad{background:#fff5f0;border-color:#fed7aa;color:#9a3412;}
+
+  /* Numeric input + keypad */
+  .num-answer-row{
+    display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:16px;
+    background:#fff;border:1.5px solid var(--line);justify-content:center;flex-wrap:wrap;
+  }
+  .num-answer-row label{font-size:18px;font-weight:850;color:var(--ink);}
+  .ans-input{
+    width:150px;height:58px;border-radius:14px;border:2px solid #cbd5e1;background:#fcfbf8;
+    text-align:center;font:inherit;font-size:32px;font-weight:900;color:var(--blue);
+    font-variant-numeric:tabular-nums;
+  }
+  .ans-input:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  .ans-input:disabled{background:#f1f5f9;color:var(--ink);}
+
+  .keypad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:auto;}
+  .key-btn{
+    appearance:none;border:1px solid var(--line);background:#fcfbf8;border-radius:13px;
+    min-height:52px;font:inherit;font-size:21px;font-weight:850;color:var(--ink);
+    cursor:pointer;touch-action:manipulation;transition:background .12s,transform .08s;
+  }
+  .key-btn:hover{background:#eef4ff;border-color:#bfdbfe;}
+  .key-btn:active{transform:translateY(1px);}
+  .key-btn.neg{background:var(--orange-soft);border-color:#fed7aa;color:var(--orange);}
+  .key-btn.del{background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-size:15px;}
+  .key-btn.enter{grid-column:span 3;background:var(--blue);border-color:var(--blue);color:#fff;font-size:16px;min-height:48px;}
+  .key-btn.enter:hover{background:#1d4ed8;}
+
+  /* Step 2 Concept Examples */
+  .coeff-showcase{
+    padding:14px 16px;border-radius:15px;background:#fcfbf8;border:1.5px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .coeff-showcase .c-expr{font-size:28px;font-weight:900;}
+  .coeff-showcase .c-ans{
+    padding:6px 13px;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-size:17px;font-weight:900;
+  }
+  .coeff-showcase .c-ans.neg{background:var(--orange-soft);color:var(--orange);}
+  .coeff-showcase .c-ans.v{background:var(--violet-soft);color:var(--violet);}
+
+  /* Step 3 Monomial degree interactive */
+  .mono-btn{
+    appearance:none;border:1.5px solid var(--line);background:#fcfbf8;border-radius:14px;
+    padding:12px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;
+    font:inherit;text-align:left;transition:border-color .14s,background .14s;
+  }
+  .mono-btn:hover{border-color:#93c5fd;background:#f8fbff;}
+  .mono-btn.active{border-color:var(--blue);background:var(--blue-soft);}
+  .deg-breakdown{
+    padding:16px 18px;border-radius:16px;background:var(--ink);color:#fff;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .deg-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:900;}
+  .deg-pill{padding:5px 12px;border-radius:10px;background:rgba(255,255,255,.12);color:#93c5fd;}
+  .deg-sum{padding:5px 14px;border-radius:10px;background:var(--orange);color:#fff;}
+
+  /* Step 4 Tabular Approach Concept & Quiz */
+  .deg-table{width:100%;border-collapse:separate;border-spacing:0 8px;}
+  .deg-table th{
+    text-align:left;font-size:15px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--muted);padding:0 12px 4px;
+  }
+  .deg-table td{
+    background:#fcfbf8;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line);
+    padding:10px 12px;font-size:18px;font-weight:800;
+  }
+  .deg-table td:first-child{border-left:1.5px solid var(--line);border-radius:12px 0 0 12px;}
+  .deg-table td:last-child{border-right:1.5px solid var(--line);border-radius:0 12px 12px 0;}
+  .deg-table tr.win td{background:#ecfdf5;border-color:#6ee7b7;}
+  .deg-table tr.err td{background:#fff5f0;border-color:#fdba74;}
+  .tbl-deg-inp{
+    width:72px;height:40px;border-radius:10px;border:2px solid #cbd5e1;background:#fff;
+    text-align:center;font:inherit;font-size:20px;font-weight:900;color:var(--blue);
+  }
+  .tbl-deg-inp.focused, .tbl-deg-inp:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  .tbl-deg-inp.ok{border-color:var(--teal);background:#ecfdf5;color:var(--teal);}
+  .tbl-deg-inp.bad{border-color:var(--orange);background:#fff5f0;color:var(--orange);}
+  .pick-term-btn{
+    appearance:none;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+    padding:7px 12px;font:inherit;font-size:16px;font-weight:850;color:var(--ink);cursor:pointer;
+    touch-action:manipulation;
+  }
+  .pick-term-btn.picked{background:var(--violet);border-color:var(--violet);color:#fff;}
+  .pick-term-btn.ok{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .pick-term-btn.bad{background:var(--orange);border-color:var(--orange);color:#fff;}
+
+  /* Compact spacing for Slide 9 4-row table quiz */
+  .compact-s4{padding:14px 20px;gap:8px;}
+  .compact-s4 .deg-table{border-spacing:0 4px;}
+  .compact-s4 .deg-table th{padding:0 10px 2px;}
+  .compact-s4 .deg-table td{padding:6px 11px;font-size:18px;}
+  .compact-s4 .tbl-deg-inp{height:34px;font-size:18px;width:68px;}
+  .compact-s4 .pick-term-btn{padding:5px 10px;font-size:16px;}
+  .compact-s4 .q-feedback{min-height:38px;padding:8px 12px;}
+
+  /* Step 5 Simulator */
+  .sim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .sim-card{
+    padding:16px;border-radius:16px;border:1.5px solid var(--line);background:#fcfbf8;text-align:center;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .sim-card.const{background:#ecfdf5;border-color:#6ee7b7;}
+  .sim-card .s-term{font-size:26px;font-weight:900;}
+  .sim-card .s-val{font-size:24px;font-weight:900;color:var(--blue);}
+  .sim-card.const .s-val{color:var(--teal);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress-track"><div id="progressBar"></div></div>
+  <div class="stage-wrap">
+    <div id="stage">
+
+      <!-- ============ 1. COVER SLIDE ============ -->
+      <section class="slide title-slide active" aria-label="封面">
+        <div class="title-top">
+          <span class="chapter-chip">F1 · Chapter 6 · Polynomials</span>
+          <span>5 Core Concepts × 10 Practice Questions Each (Total 50 Questions)</span>
+        </div>
+        <div class="cover-grid">
+          <div>
+            <div class="eyebrow">Algebra Foundations · Bilingual Deck</div>
+            <h1>多項式術語全攻略：<span>Polynomial Terminology</span></h1>
+            <p class="title-sub">用生活化例子同表格法一次過分清五大核心術語：<b>Like Terms</b>（多變量與高次方陷阱）、<b>Coefficient</b>、<b>Degree of a Term</b>、<b>Degree of a Polynomial</b> 同 <b>Constant Term</b>。</p>
+            <div class="title-tags">
+              <span>① Like Terms 多選 10 題</span>
+              <span>② Coefficient 10 題</span>
+              <span>③ Degree of Term 混合 10 題</span>
+              <span>④ 表格法求 Polynomial Degree 10 題</span>
+              <span>⑤ Constant Term 10 題</span>
+            </div>
+          </div>
+          <div class="anatomy-card">
+            <div style="font-size:16px;font-weight:800;letter-spacing:.08em;color:#93c5fd;text-transform:uppercase;">Polynomial Anatomy · 一眼看清全部名詞</div>
+            <div class="anatomy-expr math">
+              <span class="hl-c">−4</span><span class="hl-v"><i>x</i><sup>3</sup><i>y</i><sup>2</sup></span> + 5<i>xy</i> <span class="hl-k">− 7</span>
+            </div>
+            <div class="anatomy-list">
+              <div class="anat-item">
+                <b>Coefficient</b>
+                <span>第一項的係數係 <strong style="color:#fdba74;">−4</strong>（連埋負號！）</span>
+              </div>
+              <div class="anat-item">
+                <b>Degree of Term</b>
+                <span><span class="math"><i>x</i><sup>3</sup><i>y</i><sup>2</sup></span> 次方相加：3 + 2 = <strong style="color:#93c5fd;">5</strong></span>
+              </div>
+              <div class="anat-item">
+                <b>Degree of Polynomial</b>
+                <span>全式最高次方為 <strong style="color:#93c5fd;">5</strong>（來自 <span class="math">−4<i>x</i><sup>3</sup><i>y</i><sup>2</sup></span>）</span>
+              </div>
+              <div class="anat-item">
+                <b>Constant Term</b>
+                <span>唔受變數影響的一項：<strong style="color:#6ee7b7;">−7</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 2. STEP 1 CONCEPT: LIKE TERMS ============ -->
+      <section class="slide" aria-label="Step 1 Concept: Like Terms">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 1 · Revisit Like Terms · 多變量與高次方</div>
+            <h2>Like Terms 的鐵律：字母一樣，次方都要逐個一模一樣！</h2>
+          </div>
+          <span class="tag">概念拆解</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col">
+            <div class="card concept-card">
+              <strong style="font-size:18px;">判斷 Like Terms 的兩大條件（缺一不可）</strong>
+              <div class="rule-box blue">
+                <h4><span class="tag">條件 ①</span> Same Variables（含有完全相同的字母）</h4>
+                <p>字母順序對調係同一樣野！例如 <span class="math"><i>xy</i> = <i>yx</i></span>、<span class="math"><i>a</i><sup>2</sup><i>b</i> = <i>ba</i><sup>2</sup></span>，依然係 Like Terms。</p>
+              </div>
+              <div class="rule-box warn">
+                <h4><span class="tag orange">條件 ② · 高危陷阱</span> Same Exponent on EACH Variable</h4>
+                <p><b>每個對應字母的次方必須完全一樣！</b><br>好多同學見到 <span class="math">3<i>x</i><sup>2</sup><i>y</i></span> 同 <span class="math">5<i>xy</i><sup>2</sup></span> 都有 <i>x</i> 同 <i>y</i> 就以為係 Like Terms —— 錯！一個係 <i>x</i><sup>2</sup><i>y</i><sup>1</sup>，一個係 <i>x</i><sup>1</sup><i>y</i><sup>2</sup>，<b>Degree 唔同就係 Unlike Terms</b>！</p>
+              </div>
+              <div class="rule-box good" style="margin-top:auto;">
+                <h4><span class="tag teal">不受影響</span> Coefficient 可任意不同</h4>
+                <p>前面個數字、分數、負號甚至隱形 1 都唔影響，只看後面「字母 + 各自次方」部分。</p>
+              </div>
+            </div>
+
+            <div class="card concept-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:17px;">點按切換高次方多變量例子：</strong>
+                <div class="ex-tabs" id="s1ExTabs">
+                  <button class="ui-btn active" type="button" data-ex="0">例 1：單變量次方</button>
+                  <button class="ui-btn" type="button" data-ex="1">例 2：對調次方陷阱</button>
+                  <button class="ui-btn" type="button" data-ex="2">例 3：多變量高次</button>
+                  <button class="ui-btn" type="button" data-ex="3">例 4：三變量</button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#f8fafc;border:1px solid var(--line);">
+                <span style="font-weight:800;color:var(--muted);">目標項 Target Term：</span>
+                <span class="big-term-chip math" id="s1ExTarget">4<i>x</i><sup>3</sup></span>
+              </div>
+              <div class="ex-compare">
+                <div class="cmp-col like">
+                  <span class="tag teal">✓ Like Terms（同類項）</span>
+                  <div id="s1ExLikes" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+                <div class="cmp-col trap">
+                  <span class="tag orange">✗ Unlike Terms（次方陷阱！）</span>
+                  <div id="s1ExTraps" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. STEP 1 QUIZ: 10 MULTI-SELECT LIKE TERMS ============ -->
+      <section class="slide" aria-label="Step 1 Practice: Like Terms">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 1 · Practice · 10 Multiple Choice Questions (May Choose Multiple)</div>
+            <h2>辨認 Like Terms 實戰 10 題：小心不同次方的陷阱！</h2>
+          </div>
+          <span class="tag">記分 20 分（每題 2 分）</span>
+        </div>
+        <div class="slide-body">
+          <div class="quiz-shell">
+            <div class="card quiz-main">
+              <div class="drill-top">
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <span class="tag" id="s1ProgTag">第 1 / 10 題</span>
+                  <span class="tag teal" id="s1ScoreTag">答對 0 / 10</span>
+                  <span class="tag violet" id="s1PtsTag">本步 0 / 20 分</span>
+                </div>
+                <button class="ui-btn" id="s1RestartBtn" type="button">↺ 重做本關 10 題</button>
+              </div>
+              <div class="drill-dots" id="s1Dots"></div>
+
+              <div class="q-banner">
+                <div class="q-ask">
+                  <span id="s1QBadge" class="tag">Q1</span>
+                  <span>Which of the following are <b>like terms</b> of:</span>
+                  <span class="tag orange">可選多於一項 · May choose multiple</span>
+                </div>
+                <div class="q-expr math" id="s1TargetExpr">4<i>x</i><sup>2</sup></div>
+              </div>
+
+              <div class="mc-grid" id="s1OptionsGrid"></div>
+
+              <div class="q-foot">
+                <div class="q-feedback" id="s1Feedback">請點選所有與目標項為 Like Terms 的選項，然後按「檢查答案」。</div>
+                <button class="ui-btn primary" id="s1ActionBtn" type="button" style="min-width:140px;min-height:44px;">檢查答案</button>
+              </div>
+            </div>
+
+            <div class="card quiz-side">
+              <strong style="font-size:16.5px;">做題防錯 Checklist</strong>
+              <div class="rule-box blue">
+                <h4><span class="tag">Check 1</span> 睇清楚每個字母指數</h4>
+                <p>逐個字母對齊檢查次方：<span class="math"><i>x</i><sup>2</sup><i>y</i></span> 一定要搵齊「<i>x</i> 係 2 次、<i>y</i> 係 1 次」。</p>
+              </div>
+              <div class="rule-box warn">
+                <h4><span class="tag orange">陷阱提示</span> 順序調轉照計！</h4>
+                <p><span class="math">2<i>yx</i><sup>2</sup></span> 即係 <span class="math">2<i>x</i><sup>2</sup><i>y</i></span>（<b>係</b> Like Term），但 <span class="math">3<i>xy</i><sup>2</sup></span> 就係 <i>x</i><sup>1</sup><i>y</i><sup>2</sup>（<b>唔係</b>！）。</p>
+              </div>
+              <div class="rule-box good" style="margin-top:auto;">
+                <h4><span class="tag teal">計分規則</span> 逐題即時紀錄</h4>
+                <p>必須<b>全中</b>該題所有 Like Terms（無漏選亦無多選）先至攞到 2 分，老師會喺龍虎榜見到每題答法。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. STEP 2 CONCEPT: COEFFICIENT ============ -->
+      <section class="slide" aria-label="Step 2 Concept: Coefficient">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 2 · Coefficient of a Term · 係數</div>
+            <h2>搵 Coefficient 要連埋前面個「正負號」，負號後面有隱形 1！</h2>
+          </div>
+          <span class="tag orange">概念拆解</span>
+        </div>
+        <div class="slide-body">
+          <div class="three-col">
+            <div class="card concept-card">
+              <span class="tag" style="align-self:flex-start;">① 基本例子：正整數 3, 4, 5</span>
+              <strong style="font-size:18px;">乘喺變數前面的數字</strong>
+              <p class="muted" style="margin:0;font-size:16px;line-height:1.45;">當一個項前面係正數，<b>Coefficient</b> 就係字母前面個數字本身：</p>
+              <div class="coeff-showcase">
+                <span class="c-expr math">3<i>x</i></span>
+                <span class="c-ans">Coeff = 3</span>
+              </div>
+              <div class="coeff-showcase">
+                <span class="c-expr math">4<i>xy</i></span>
+                <span class="c-ans">Coeff = 4</span>
+              </div>
+              <div class="coeff-showcase">
+                <span class="c-expr math">5<i>a</i><sup>2</sup><i>b</i></span>
+                <span class="c-ans">Coeff = 5</span>
+              </div>
+              <div class="rule-box blue" style="margin-top:auto;">
+                <p>記住：<b>Coefficient</b> 只問「前面個數」，唔包括字母同次方！</p>
+              </div>
+            </div>
+
+            <div class="card concept-card">
+              <span class="tag orange" style="align-self:flex-start;">② 負數係數：Negative Coefficient</span>
+              <strong style="font-size:18px;">減號就屬於下一項的負號！</strong>
+              <p class="muted" style="margin:0;font-size:16px;line-height:1.45;">喺多項式入面拆項時，每一項一定要連同佢左邊嗰個 <b>+ / − 號</b>一齊睇：</p>
+              <div class="coeff-showcase">
+                <span class="c-expr math">−6<i>x</i><sup>2</sup></span>
+                <span class="c-ans neg">Coeff = −6</span>
+              </div>
+              <div class="coeff-showcase" style="flex-direction:column;align-items:stretch;gap:8px;">
+                <div style="font-size:16px;font-weight:750;color:var(--muted);">Polynomial: <span class="math" style="color:var(--ink);font-size:19px;">2<i>x</i><sup>3</sup> − 7<i>xy</i> + 9</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:16px;font-weight:800;">Coeff of <span class="math"><i>xy</i></span></span>
+                  <span class="c-ans neg">−7（唔係 7！）</span>
+                </div>
+              </div>
+              <div class="rule-box warn" style="margin-top:auto;">
+                <h4><span class="tag orange">高危失分</span> 切忌漏咗負號</h4>
+                <p>見到 <span class="math">−7<i>xy</i></span>，負號係黏實 7 字，唔寫負號即錯！</p>
+              </div>
+            </div>
+
+            <div class="card concept-card">
+              <span class="tag violet" style="align-self:flex-start;">③ 前面只有負號：Negative Sign Only</span>
+              <strong style="font-size:18px;">只有「−」無數字 ＝ 隱形 −1！</strong>
+              <p class="muted" style="margin:0;font-size:16px;line-height:1.45;">數學家懶得寫數字 1，所以 <span class="math">−<i>x</i><sup>2</sup></span> 其實係 <span class="math">−1 · <i>x</i><sup>2</sup></span>：</p>
+              <div class="coeff-showcase">
+                <span class="c-expr math" id="s2Hid1">−<i>x</i><sup>2</sup></span>
+                <span class="c-ans v">Coeff = −1</span>
+              </div>
+              <div class="coeff-showcase">
+                <span class="c-expr math" id="s2Hid2">−<i>a</i><sup>3</sup><i>b</i></span>
+                <span class="c-ans v">Coeff = −1</span>
+              </div>
+              <button class="ui-btn primary" id="s2ToggleOneBtn" type="button">👁 顯示隱形「1」字</button>
+              <div class="rule-box good" style="margin-top:auto;">
+                <p>同樣道理，前面淨係得 <b>+</b>（例如 <span class="math">+<i>y</i></span>），Coefficient 就係 <b>+1</b>（即 <b>1</b>）。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5. STEP 2 QUIZ: 10 IN A ROW COEFFICIENT ============ -->
+      <section class="slide" aria-label="Step 2 Practice: Coefficient">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 2 · Practice · 10 Questions in a Row (3 Easy + 4 Negative + 3 Negative Sign Only)</div>
+            <h2>Coefficient 連續 10 題：由正數 → 負數 → 只有負號</h2>
+          </div>
+          <span class="tag orange">記分 20 分（每題 2 分）</span>
+        </div>
+        <div class="slide-body">
+          <div class="quiz-shell">
+            <div class="card quiz-main">
+              <div class="drill-top">
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <span class="tag" id="s2ProgTag">第 1 / 10 題</span>
+                  <span class="tag orange" id="s2StageTag">熱身 · 正整數係數 (Q1–3)</span>
+                  <span class="tag teal" id="s2ScoreTag">答對 0 / 10</span>
+                  <span class="tag violet" id="s2PtsTag">本步 0 / 20 分</span>
+                </div>
+                <button class="ui-btn" id="s2RestartBtn" type="button">↺ 重做本關 10 題</button>
+              </div>
+              <div class="drill-dots" id="s2Dots"></div>
+
+              <div class="q-banner">
+                <div class="q-ask" id="s2AskLine">In the polynomial below, find the <b>coefficient</b> of ...</div>
+                <div class="q-expr math" id="s2Expr">3<i>x</i><sup>2</sup> + 5<i>x</i> + 8</div>
+              </div>
+
+              <div class="num-answer-row">
+                <label for="s2Input">Coefficient =</label>
+                <input id="s2Input" class="ans-input" type="text" inputmode="text" placeholder="?" autocomplete="off">
+              </div>
+
+              <div class="q-foot">
+                <div class="q-feedback" id="s2Feedback">輸入整數答案（如為負數記得加 − 號），再按「檢查答案」。</div>
+                <button class="ui-btn primary" id="s2ActionBtn" type="button" style="min-width:140px;min-height:44px;">檢查答案</button>
+              </div>
+            </div>
+
+            <div class="card quiz-side">
+              <strong style="font-size:17px;">極速數字鍵盤（iPad / 電腦均適用）</strong>
+              <div class="muted" style="font-size:16px;">Q1–3：正整數 ｜ Q4–7：負係數 ｜ Q8–10：只有負號</div>
+              <div class="keypad-grid" id="s2Keypad"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 6. STEP 3 CONCEPT: DEGREE OF A TERM ============ -->
+      <section class="slide" aria-label="Step 3 Concept: Degree of a Term">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 3 · Degree of a Term · 單項式次數</div>
+            <h2>Degree of a Term：一個項入面所有變數次方的總和！</h2>
+          </div>
+          <span class="tag violet">概念拆解</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col">
+            <div class="card concept-card">
+              <span class="tag" style="align-self:flex-start;">① 單變量 Single-Variable Monomial</span>
+              <strong style="font-size:18px;">得一個字母：直接睇佢嘅次方！</strong>
+              <div class="coeff-showcase">
+                <span class="c-expr math">5<i>x</i><sup>3</sup></span>
+                <span class="c-ans">Degree = 3</span>
+              </div>
+              <div class="coeff-showcase">
+                <span class="c-expr math">−4<i>y</i> <small style="font-size:16px;color:var(--muted);">(= −4<i>y</i><sup>1</sup>)</small></span>
+                <span class="c-ans">Degree = 1</span>
+              </div>
+              <div class="coeff-showcase">
+                <span class="c-expr math">9 <small style="font-size:16px;color:var(--muted);">(無任何變數)</small></span>
+                <span class="c-ans v">Degree = 0</span>
+              </div>
+              <div class="rule-box warn" style="margin-top:auto;">
+                <h4><span class="tag orange">提醒</span> 唔好同 Coefficient 撈亂！</h4>
+                <p><span class="math">5<i>x</i><sup>3</sup></span> 的 <b>Coefficient</b> 係 <b>5</b>，但 <b>Degree</b> 係 <b>3</b>！</p>
+              </div>
+            </div>
+
+            <div class="card concept-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="tag orange">② 多變量 Multi-Variable Monomial（高危陷阱！）</span>
+              </div>
+              <strong style="font-size:18px;">多過一個字母：必須將所有次方相加（唔係揀最大！）</strong>
+              <div style="display:flex;flex-direction:column;gap:8px;" id="s3MonoBtns">
+                <button class="mono-btn active" type="button" data-idx="0">
+                  <span class="math" style="font-size:24px;font-weight:900;">4<i>x</i><sup>3</sup><i>y</i><sup>2</sup></span>
+                  <span class="tag orange">陷阱：唔係 3！</span>
+                </button>
+                <button class="mono-btn" type="button" data-idx="1">
+                  <span class="math" style="font-size:24px;font-weight:900;">−7<i>x</i><sup>4</sup><i>y</i></span>
+                  <span class="tag violet">陷阱：y 有隱形 1 次方！</span>
+                </button>
+                <button class="mono-btn" type="button" data-idx="2">
+                  <span class="math" style="font-size:24px;font-weight:900;">2<i>a</i><sup>2</sup><i>b</i><sup>3</sup><i>c</i><sup>2</sup></span>
+                  <span class="tag">三個字母一齊加</span>
+                </button>
+              </div>
+              <div class="deg-breakdown" id="s3MonoBreakdown"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 7. STEP 3 QUIZ: 10 MIXED COEFF & DEGREE ============ -->
+      <section class="slide" aria-label="Step 3 Practice: Mixed Coeff and Degree">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 3 · Practice · 10 Mixed Quizzes (Coefficient vs Degree of a Term)</div>
+            <h2>雙概念混合挑戰 10 題：看清問題問 Coefficient 定 Degree！</h2>
+          </div>
+          <span class="tag violet">記分 20 分（每題 2 分）</span>
+        </div>
+        <div class="slide-body">
+          <div class="quiz-shell">
+            <div class="card quiz-main">
+              <div class="drill-top">
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <span class="tag" id="s3ProgTag">第 1 / 10 題</span>
+                  <span class="tag violet" id="s3ModeTag">今題問：Degree of Term</span>
+                  <span class="tag teal" id="s3ScoreTag">答對 0 / 10</span>
+                  <span class="tag orange" id="s3PtsTag">本步 0 / 20 分</span>
+                </div>
+                <button class="ui-btn" id="s3RestartBtn" type="button">↺ 重做本關 10 題</button>
+              </div>
+              <div class="drill-dots" id="s3Dots"></div>
+
+              <div class="q-banner">
+                <div class="q-ask" id="s3AskLine">What is the <b>degree</b> of the following term?</div>
+                <div class="q-expr math" id="s3Expr">5<i>x</i><sup>4</sup></div>
+              </div>
+
+              <div class="num-answer-row">
+                <label for="s3Input" id="s3InputLabel">Degree =</label>
+                <input id="s3Input" class="ans-input" type="text" inputmode="text" placeholder="?" autocomplete="off">
+              </div>
+
+              <div class="q-foot">
+                <div class="q-feedback" id="s3Feedback">注意分辨：Coefficient 問數字（連正負號）；Degree 問全部字母次方總和！</div>
+                <button class="ui-btn primary" id="s3ActionBtn" type="button" style="min-width:140px;min-height:44px;">檢查答案</button>
+              </div>
+            </div>
+
+            <div class="card quiz-side">
+              <strong style="font-size:17px;">極速數字鍵盤</strong>
+              <div class="muted" style="font-size:16px;">混合題包含單變量、多變量、隱形 1 次方、−1 係數及常數 0 次方</div>
+              <div class="keypad-grid" id="s3Keypad"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 8. STEP 4 CONCEPT: DEGREE OF POLYNOMIAL (TABULAR) ============ -->
+      <section class="slide" aria-label="Step 4 Concept: Degree of Polynomial">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 4 · Degree of the Entire Polynomial · 表格法</div>
+            <h2>用「表格法」逐項計次方，再揀出最高那一項！</h2>
+          </div>
+          <span class="tag teal">概念拆解</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col" style="grid-template-columns:1.18fr .82fr;">
+            <div class="card concept-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:16.5px;">示範例子（點擊切換）：</strong>
+                <div class="ex-tabs" id="s4ExTabs">
+                  <button class="ui-btn active" type="button" data-ex="0">例 1</button>
+                  <button class="ui-btn" type="button" data-ex="1">例 2</button>
+                  <button class="ui-btn" type="button" data-ex="2">例 3</button>
+                </div>
+              </div>
+              <div style="padding:10px 15px;border-radius:14px;background:var(--ink);color:#fff;font-size:24px;font-weight:900;text-align:center;" class="math" id="s4ExPoly"></div>
+              <table class="deg-table">
+                <thead>
+                  <tr>
+                    <th>Term（逐項列出）</th>
+                    <th>Sum of Powers（次方相加）</th>
+                    <th>Degree of Term</th>
+                  </tr>
+                </thead>
+                <tbody id="s4ExBody"></tbody>
+              </table>
+              <div id="s4ExConclusion" style="margin-top:auto;padding:11px 15px;border-radius:13px;background:#ecfdf5;border:1.5px solid #6ee7b7;color:#065f46;font-size:16.5px;font-weight:800;"></div>
+            </div>
+
+            <div class="card concept-card">
+              <strong style="font-size:18px;">表格法三部曲（Tabular Approach）</strong>
+              <div class="rule-box blue">
+                <h4><span class="tag">Step 1</span> 拆項排入表格</h4>
+                <p>把成條多項式按 <b>+ / −</b> 分成每一項，連埋負號寫好。</p>
+              </div>
+              <div class="rule-box warn">
+                <h4><span class="tag orange">Step 2</span> 逐項計 Degree（唔好漏多變量相加！）</h4>
+                <p>不要只看單個最大數字！例如 <span class="math">−2<i>x</i><sup>3</sup><i>y</i><sup>2</sup></span> 的次方係 <b>3 + 2 = 5</b>，會高過 <span class="math">5<i>x</i><sup>4</sup></span> 的 <b>4</b>！</p>
+              </div>
+              <div class="rule-box good" style="margin-top:auto;">
+                <h4><span class="tag teal">Step 3</span> 取最大值，唔係全部項加埋！</h4>
+                <p>全個多項式的 Degree 只取表格入面<b>最大嗰個數</b>（例：5），<b>千祈唔好</b>將各個項的 Degree 全部加埋（3+4+5+0 ✗）！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 9. STEP 4 QUIZ: 10 TABULAR POLYNOMIAL DEGREE ============ -->
+      <section class="slide" aria-label="Step 4 Practice: Degree of Polynomial">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 4 · Practice · 10 Quizzes in a Row (Tabular Method)</div>
+            <h2>表格法求 Degree of Polynomial 實戰 10 題</h2>
+          </div>
+          <span class="tag teal">記分 20 分（每題 2 分）</span>
+        </div>
+        <div class="slide-body">
+          <div class="quiz-shell" style="grid-template-columns:1.42fr .58fr;">
+            <div class="card quiz-main compact-s4">
+              <div class="drill-top">
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <span class="tag" id="s4ProgTag">第 1 / 10 題</span>
+                  <span class="tag teal" id="s4ScoreTag">答對 0 / 10</span>
+                  <span class="tag violet" id="s4PtsTag">本步 0 / 20 分</span>
+                </div>
+                <button class="ui-btn" id="s4RestartBtn" type="button">↺ 重做本關 10 題</button>
+              </div>
+              <div class="drill-dots" id="s4Dots"></div>
+
+              <div style="padding:10px 16px;border-radius:14px;background:#fcfbf8;border:1.5px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <span style="font-size:16px;font-weight:800;color:var(--muted);">Polynomial：</span>
+                <span class="math" id="s4PolyExpr" style="font-size:27px;font-weight:900;"></span>
+              </div>
+
+              <table class="deg-table" style="margin:0;">
+                <thead>
+                  <tr>
+                    <th>Term</th>
+                    <th style="width:155px;">① 填寫此項 Degree</th>
+                    <th style="width:170px;">② 點選最高次方項</th>
+                  </tr>
+                </thead>
+                <tbody id="s4QuizBody"></tbody>
+              </table>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 14px;border-radius:13px;background:#f4f8ff;border:1px solid #bfdbfe;flex-wrap:wrap;">
+                <span style="font-size:14.5px;font-weight:850;color:var(--ink);">③ 整個 Polynomial 的 Degree =</span>
+                <input id="s4PolyDegInput" class="tbl-deg-inp" type="text" inputmode="numeric" placeholder="?" autocomplete="off" style="width:92px;height:36px;font-size:19px;">
+              </div>
+
+              <div class="q-foot">
+                <div class="q-feedback" id="s4Feedback">① 先在表格填入每項 Degree → ② 點選最高次方項 → ③ 填寫全式 Degree。</div>
+                <button class="ui-btn primary" id="s4ActionBtn" type="button" style="min-width:136px;min-height:42px;">檢查答案</button>
+              </div>
+            </div>
+
+            <div class="card quiz-side">
+              <strong style="font-size:17px;">極速數字鍵盤（對準輸入格）</strong>
+              <div class="muted" style="font-size:16px;">先點任何一格（表格 Degree 或全式 Degree），再按數字或電腦鍵盤即可輸入。</div>
+              <div class="keypad-grid" id="s4Keypad"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 10. STEP 5 CONCEPT: CONSTANT & CONSTANT TERM ============ -->
+      <section class="slide" aria-label="Step 5 Concept: Constant and Constant Term">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 5 · Constant vs Constant Term · 常數與常數項</div>
+            <h2>Constant ＝「永遠不變」；Constant Term ＝「永遠不變那一項」</h2>
+          </div>
+          <span class="tag teal">概念拆解</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col">
+            <div class="card concept-card">
+              <strong style="font-size:18px;">點解叫「Constant（常數）」？試下改變 <i>x</i> 同 <i>y</i>！</strong>
+              <div class="rule-box blue">
+                <h4><span class="tag">字義</span> Constant = 不會改變 (doesn't change)</h4>
+                <p><b>Constant Term</b> 就係成條多項式裡面，無論變數 <span class="math"><i>x</i>, <i>y</i></span> 點變都<b>永遠唔會變</b>嗰一項 —— 即係<b>完全唔含任何變數（字母）</b>的數字項！</p>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:14px;font-weight:800;">多項式：<span class="math" style="font-size:20px;">2<i>x</i><sup>2</sup> + 3<i>xy</i> − 8</span></span>
+                <div style="display:flex;gap:6px;" id="s5SimBtns">
+                  <button class="ui-btn active" type="button" data-x="1" data-y="2">設 x=1, y=2</button>
+                  <button class="ui-btn" type="button" data-x="3" data-y="0">設 x=3, y=0</button>
+                  <button class="ui-btn" type="button" data-x="-2" data-y="4">設 x=−2, y=4</button>
+                </div>
+              </div>
+              <div class="sim-grid" id="s5SimGrid"></div>
+            </div>
+
+            <div class="card concept-card">
+              <strong style="font-size:18px;">尋找 Constant Term 三大常犯陷阱</strong>
+              <div class="rule-box warn">
+                <h4><span class="tag orange">陷阱 ①</span> 唔好漏咗前面個負號！</h4>
+                <p><span class="math">4<i>x</i><sup>2</sup> + 3<i>x</i> − 5</span> 的 Constant term 係 <b style="color:var(--orange);">−5</b>，唔係 5！</p>
+              </div>
+              <div class="rule-box blue">
+                <h4><span class="tag">陷阱 ②</span> Constant Term 唔一定排喺最後！</h4>
+                <p><span class="math">7 − 2<i>x</i> + 5<i>x</i><sup>2</sup></span> 調轉咗次序，但冇字母嗰項依然係 <b style="color:var(--blue);">7</b>！</p>
+              </div>
+              <div class="rule-box good" style="margin-top:auto;">
+                <h4><span class="tag teal">陷阱 ③</span> 全條式都見唔到純數字項點算？</h4>
+                <p><span class="math">3<i>x</i><sup>3</sup> − 4<i>x</i><sup>2</sup> + <i>x</i></span>（即係背後 <span class="math">+ 0</span>），冇純數字項時 Constant term 係 <b style="color:var(--teal);">0</b>！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 11. STEP 5 QUIZ: 10 CONSTANT TERM ============ -->
+      <section class="slide" aria-label="Step 5 Practice: Constant Term">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">Step 5 · Practice · 10 Quizzes in a Row (Identify the Constant Term)</div>
+            <h2>識別 Constant Term 壓軸 10 題：記住正負號、排位同「0」！</h2>
+          </div>
+          <span class="tag teal">記分 20 分（每題 2 分）</span>
+        </div>
+        <div class="slide-body">
+          <div class="quiz-shell">
+            <div class="card quiz-main">
+              <div class="drill-top">
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <span class="tag" id="s5ProgTag">第 1 / 10 題</span>
+                  <span class="tag teal" id="s5ScoreTag">答對 0 / 10</span>
+                  <span class="tag violet" id="s5PtsTag">本步 0 / 20 分</span>
+                </div>
+                <button class="ui-btn" id="s5RestartBtn" type="button">↺ 重做本關 10 題</button>
+              </div>
+              <div class="drill-dots" id="s5Dots"></div>
+
+              <div class="q-banner">
+                <div class="q-ask" id="s5AskLine">Identify the <b>constant term</b> of the polynomial:</div>
+                <div class="q-expr math" id="s5Expr">3<i>x</i><sup>2</sup> + 5<i>x</i> + 6</div>
+              </div>
+
+              <div class="num-answer-row">
+                <label for="s5Input">Constant term =</label>
+                <input id="s5Input" class="ans-input" type="text" inputmode="text" placeholder="?" autocomplete="off">
+              </div>
+
+              <div class="q-foot">
+                <div class="q-feedback" id="s5Feedback">找出完全不含變數的數字項（無純數字項請填 0，負數記得加 −）。</div>
+                <button class="ui-btn primary" id="s5ActionBtn" type="button" style="min-width:140px;min-height:44px;">檢查答案</button>
+              </div>
+            </div>
+
+            <div class="card quiz-side">
+              <strong style="font-size:17px;">極速數字鍵盤</strong>
+              <div class="muted" style="font-size:16px;">包含負號常數項、排喺前面或中間的常數項，以及常數項為 0 的陷阱題！</div>
+              <div class="keypad-grid" id="s5Keypad"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="controls" aria-label="簡報控制列">
+    <div class="ctrl-nav">
+      <button id="prevBtn" type="button">← 上一頁</button>
+      <span class="page-label" id="pageLabel">1 / 11</span>
+      <button id="nextBtn" type="button">下一頁 →</button>
+    </div>
+    <div class="step-jump" id="stepJump">
+      <button type="button" data-go="0" class="active">封面</button>
+      <button type="button" data-go="1">1·Like</button>
+      <button type="button" data-go="3">2·Coeff</button>
+      <button type="button" data-go="5">3·Term°</button>
+      <button type="button" data-go="7">4·Poly°</button>
+      <button type="button" data-go="9">5·Const</button>
+    </div>
+    <button id="fullBtn" type="button">全螢幕</button>
+    <span class="key-hint">快捷鍵 <span class="hint-key">←</span><span class="hint-key">→</span></span>
+  </nav>
+</div>
+
+<script src="/js/classroom.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     Classroom SDK (50 questions × 2 pts = 100 pts)
+  ========================================================= */
+  const LESSON_ID = "f1-ch6-polynomial-terminology";
+  const solvedMap = {}; // itemId -> { ok: boolean, pts: number }
+
+  const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
+    lessonId: LESSON_ID,
+    maxScore: 100,
+    totalItems: 50,
+    promptOnLoad: false,
+    onRestore(items) {
+      for (const it of items) {
+        if (!it || !it.item_id) continue;
+        solvedMap[it.item_id] = {
+          ok: Number(it.is_correct) === 1,
+          pts: Number(it.points_awarded || 0)
+        };
+      }
+      refreshAllRestoredBadges();
+    }
+  }) : null;
+
+  function submitQuizItem(itemId, itemTitle, responseValue, isCorrect) {
+    solvedMap[itemId] = { ok: isCorrect, pts: isCorrect ? 2 : 0 };
+    if (!classroom) return;
+    classroom.submit({
+      itemId,
+      itemTitle,
+      itemType: "quiz",
+      responseValue,
+      isCorrect,
+      pointsAwarded: isCorrect ? 2 : 0,
+      maxPoints: 2,
+      promptIfMissing: true
+    });
+  }
+
+  /* =========================================================
+     Slide shell + fitStage + step jumps + touch swipe
+  ========================================================= */
+  const stage = document.getElementById("stage");
+  const stageWrap = document.querySelector(".stage-wrap");
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const pageLabel = document.getElementById("pageLabel");
+  const progressBar = document.getElementById("progressBar");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const fullBtn = document.getElementById("fullBtn");
+  const stepJumpBtns = Array.from(document.querySelectorAll("#stepJump button"));
+  let index = 0;
+
+  function fitStage(){
+    const w = stageWrap.clientWidth, h = stageWrap.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.min(w / 1280, h / 720) * 0.985;
+    stage.style.transform = "scale(" + scale + ")";
+  }
+
+  function goTo(n){
+    index = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle("active", i === index));
+    pageLabel.textContent = (index + 1) + " / " + slides.length;
+    progressBar.style.width = ((index + 1) / slides.length * 100) + "%";
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === slides.length - 1;
+    stepJumpBtns.forEach((btn, i) => {
+      const target = Number(btn.dataset.go);
+      const nextTarget = i + 1 < stepJumpBtns.length ? Number(stepJumpBtns[i + 1].dataset.go) : slides.length;
+      btn.classList.toggle("active", index >= target && index < nextTarget);
+    });
+  }
+
+  prevBtn.addEventListener("click", () => goTo(index - 1));
+  nextBtn.addEventListener("click", () => goTo(index + 1));
+  stepJumpBtns.forEach((b) => b.addEventListener("click", () => goTo(Number(b.dataset.go))));
+  if (fullBtn) {
+    if (!document.documentElement.requestFullscreen) fullBtn.style.display = "none";
+    else fullBtn.addEventListener("click", toggleFullscreen);
+  }
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if(document.exitFullscreen){
+      document.exitFullscreen();
+    }
+  }
+
+  let touchStartX = 0, touchStartY = 0, touchIgnore = false;
+  stageWrap.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { touchIgnore = true; return; }
+    const t = e.target;
+    touchIgnore = Boolean(t && t.closest("input, select, textarea, button"));
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stageWrap.addEventListener("touchend", (e) => {
+    if (touchIgnore || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      goTo(dx < 0 ? index + 1 : index - 1);
+    }
+  }, { passive: true });
+
+  if (window.ResizeObserver) new ResizeObserver(fitStage).observe(stageWrap);
+  window.addEventListener("resize", fitStage);
+  fitStage();
+  goTo(0);
+
+  /* =========================================================
+     Shared Helpers
+  ========================================================= */
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  function renderDots(el, prefix, curIdx, localResults) {
+    el.innerHTML = "";
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement("div");
+      const itemId = `${prefix}-q${pad2(i + 1)}`;
+      let cls = "d-dot";
+      const local = localResults[i];
+      const restored = solvedMap[itemId];
+      if (local === true || (local === undefined && restored && restored.ok)) cls += " ok";
+      else if (local === false || (local === undefined && restored && !restored.ok)) cls += " bad";
+      if (i === curIdx) cls += " cur";
+      dot.className = cls;
+      dot.textContent = String(i + 1);
+      el.appendChild(dot);
+    }
+  }
+
+  function countStepCorrect(prefix, localResults) {
+    let c = 0;
+    for (let i = 0; i < 10; i++) {
+      if (localResults[i] === true) c++;
+      else if (localResults[i] === undefined) {
+        const r = solvedMap[`${prefix}-q${pad2(i + 1)}`];
+        if (r && r.ok) c++;
+      }
+    }
+    return c;
+  }
+
+  function buildKeypad(container, onKey) {
+    const keys = [
+      ["1","1"], ["2","2"], ["3","3"],
+      ["4","4"], ["5","5"], ["6","6"],
+      ["7","7"], ["8","8"], ["9","9"],
+      ["−","neg"], ["0","0"], ["⌫ 退格","del"],
+      ["確認 / 下一題 ↵","enter"]
+    ];
+    container.innerHTML = "";
+    keys.forEach(([label, k]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "key-btn" + (k === "neg" ? " neg" : k === "del" ? " del" : k === "enter" ? " enter" : "");
+      btn.textContent = label;
+      btn.addEventListener("click", () => onKey(k));
+      container.appendChild(btn);
+    });
+  }
+
+  /* =========================================================
+     SLIDE 2: STEP 1 CONCEPT EXAMPLES (LIKE TERMS)
+  ========================================================= */
+  const s1Examples = [
+    {
+      target: "4<i>x</i><sup>3</sup>",
+      likes: [
+        ["−9<i>x</i><sup>3</sup>", "同係 <i>x</i>，同係 3 次"],
+        ["<i>x</i><sup>3</sup>", "隱形係數 1，同係 <i>x</i><sup>3</sup>"]
+      ],
+      traps: [
+        ["4<i>x</i><sup>2</sup>", "係數一樣但 <i>x</i> 係 2 次 ≠ 3 次"],
+        ["4<i>x</i>", "<i>x</i> 只有 1 次 ≠ 3 次"]
+      ]
+    },
+    {
+      target: "5<i>x</i><sup>2</sup><i>y</i>",
+      likes: [
+        ["−2<i>x</i><sup>2</sup><i>y</i>", "同係 <i>x</i><sup>2</sup><i>y</i><sup>1</sup>"],
+        ["<i>yx</i><sup>2</sup>", "次序對調：<i>yx</i><sup>2</sup> = <i>x</i><sup>2</sup><i>y</i>"]
+      ],
+      traps: [
+        ["5<i>xy</i><sup>2</sup>", "大陷阱！呢個係 <i>x</i><sup>1</sup><i>y</i><sup>2</sup>"],
+        ["5<i>xy</i>", "<i>x</i> 唔夠 2 次"]
+      ]
+    },
+    {
+      target: "−3<i>a</i><sup>3</sup><i>b</i><sup>2</sup>",
+      likes: [
+        ["7<i>a</i><sup>3</sup><i>b</i><sup>2</sup>", "同係 <i>a</i><sup>3</sup><i>b</i><sup>2</sup>"],
+        ["<i>b</i><sup>2</sup><i>a</i><sup>3</sup>", "對調一樣：<i>a</i><sup>3</sup><i>b</i><sup>2</sup>"]
+      ],
+      traps: [
+        ["−3<i>a</i><sup>2</sup><i>b</i><sup>3</sup>", "次方交換咗！<i>a</i><sup>2</sup><i>b</i><sup>3</sup> ≠ <i>a</i><sup>3</sup><i>b</i><sup>2</sup>"],
+        ["6<i>a</i><sup>3</sup><i>b</i>", "<i>b</i> 只有 1 次 ≠ 2 次"]
+      ]
+    },
+    {
+      target: "−<i>x</i><sup>2</sup><i>yz</i><sup>3</sup>",
+      likes: [
+        ["4<i>x</i><sup>2</sup><i>yz</i><sup>3</sup>", "三個字母次方全部吻合"],
+        ["<i>z</i><sup>3</sup><i>yx</i><sup>2</sup>", "順序調轉依然相同"]
+      ],
+      traps: [
+        ["−<i>x</i><sup>2</sup><i>y</i><sup>2</sup><i>z</i><sup>3</sup>", "中間 <i>y</i> 變咗 2 次"],
+        ["−<i>xyz</i><sup>3</sup>", "<i>x</i> 漏咗平方"]
+      ]
+    }
+  ];
+
+  const s1ExTabs = document.querySelectorAll("#s1ExTabs button");
+  const s1ExTarget = document.getElementById("s1ExTarget");
+  const s1ExLikes = document.getElementById("s1ExLikes");
+  const s1ExTraps = document.getElementById("s1ExTraps");
+
+  function renderS1Example(idx) {
+    s1ExTabs.forEach((b, i) => b.classList.toggle("active", i === idx));
+    const ex = s1Examples[idx];
+    s1ExTarget.innerHTML = ex.target;
+    s1ExLikes.innerHTML = ex.likes.map(([m, w]) =>
+      `<div class="cmp-item"><span class="cmp-math math">${m}</span><span class="cmp-why">${w}</span></div>`
+    ).join("");
+    s1ExTraps.innerHTML = ex.traps.map(([m, w]) =>
+      `<div class="cmp-item"><span class="cmp-math math">${m}</span><span class="cmp-why" style="color:var(--orange);">${w}</span></div>`
+    ).join("");
+  }
+  s1ExTabs.forEach((b) => b.addEventListener("click", () => renderS1Example(Number(b.dataset.ex))));
+  renderS1Example(0);
+
+  /* =========================================================
+     SLIDE 3: STEP 1 QUIZ (10 MULTI-SELECT LIKE TERMS)
+  ========================================================= */
+  const s1Bank = [
+    {
+      target: "4<i>x</i><sup>2</sup>", plain: "4x²",
+      opts: [
+        { k: "A", html: "−7<i>x</i><sup>2</sup>", ok: true },
+        { k: "B", html: "4<i>x</i><sup>3</sup>", ok: false },
+        { k: "C", html: "<i>x</i><sup>2</sup>", ok: true },
+        { k: "D", html: "−7<i>x</i>", ok: false }
+      ],
+      why: "目標係 <i>x</i><sup>2</sup>：−7<i>x</i><sup>2</sup> 同 <i>x</i><sup>2</sup> 都是 2 次方；4<i>x</i><sup>3</sup> (3次) 同 −7<i>x</i> (1次) 次方不同。"
+    },
+    {
+      target: "3<i>x</i><sup>2</sup><i>y</i>", plain: "3x²y",
+      opts: [
+        { k: "A", html: "−5<i>x</i><sup>2</sup><i>y</i>", ok: true },
+        { k: "B", html: "3<i>xy</i><sup>2</sup>", ok: false },
+        { k: "C", html: "8<i>xy</i>", ok: false },
+        { k: "D", html: "2<i>yx</i><sup>2</sup>", ok: true }
+      ],
+      why: "2<i>yx</i><sup>2</sup> = 2<i>x</i><sup>2</sup><i>y</i> 係 Like Term！而 3<i>xy</i><sup>2</sup> 係 <i>x</i><sup>1</sup><i>y</i><sup>2</sup>（經典次方對調陷阱）。"
+    },
+    {
+      target: "−2<i>a</i><sup>3</sup><i>b</i>", plain: "-2a³b",
+      opts: [
+        { k: "A", html: "7<i>a</i><sup>3</sup><i>b</i>", ok: true },
+        { k: "B", html: "−2<i>ab</i><sup>3</sup>", ok: false },
+        { k: "C", html: "<i>a</i><sup>3</sup><i>b</i>", ok: true },
+        { k: "D", html: "−5<i>a</i><sup>2</sup><i>b</i>", ok: false }
+      ],
+      why: "要 <i>a</i><sup>3</sup><i>b</i><sup>1</sup>：A、C 吻合；B 把 3 次方給了 <i>b</i>，D 少了 <i>a</i> 的次方。"
+    },
+    {
+      target: "6<i>xy</i><sup>3</sup>", plain: "6xy³",
+      opts: [
+        { k: "A", html: "−<i>xy</i><sup>3</sup>", ok: true },
+        { k: "B", html: "6<i>x</i><sup>3</sup><i>y</i>", ok: false },
+        { k: "C", html: "9<i>y</i><sup>3</sup><i>x</i>", ok: true },
+        { k: "D", html: "−4<i>x</i><sup>2</sup><i>y</i><sup>3</sup>", ok: false }
+      ],
+      why: "A (−<i>xy</i><sup>3</sup>) 同 C (9<i>y</i><sup>3</sup><i>x</i>) 均是 <i>x</i><sup>1</sup><i>y</i><sup>3</sup>；B 同 D <i>x</i> 次方錯了。"
+    },
+    {
+      target: "5<i>p</i><sup>2</sup><i>q</i><sup>2</sup>", plain: "5p²q²",
+      opts: [
+        { k: "A", html: "5<i>p</i><sup>2</sup><i>q</i>", ok: false },
+        { k: "B", html: "−3<i>q</i><sup>2</sup><i>p</i><sup>2</sup>", ok: true },
+        { k: "C", html: "5<i>p</i><sup>3</sup><i>q</i><sup>2</sup>", ok: false },
+        { k: "D", html: "5<i>pq</i><sup>2</sup>", ok: false }
+      ],
+      why: "今題只有 B (−3<i>q</i><sup>2</sup><i>p</i><sup>2</sup>) 完全配合 <i>p</i><sup>2</sup><i>q</i><sup>2</sup>！其餘選項係數同樣係 5 但次方全錯。"
+    },
+    {
+      target: "−<i>m</i><sup>4</sup><i>n</i><sup>2</sup>", plain: "-m⁴n²",
+      opts: [
+        { k: "A", html: "3<i>m</i><sup>4</sup><i>n</i><sup>2</sup>", ok: true },
+        { k: "B", html: "−<i>m</i><sup>2</sup><i>n</i><sup>4</sup>", ok: false },
+        { k: "C", html: "9<i>n</i><sup>2</sup><i>m</i><sup>4</sup>", ok: true },
+        { k: "D", html: "−4<i>m</i><sup>4</sup><i>n</i><sup>2</sup>", ok: true }
+      ],
+      why: "A、C、D 三項皆是 <i>m</i><sup>4</sup><i>n</i><sup>2</sup>！唯有 B 調轉咗 4 同 2 次方。"
+    },
+    {
+      target: "7<i>x</i><sup>3</sup><i>y</i><sup>2</sup>", plain: "7x³y²",
+      opts: [
+        { k: "A", html: "7<i>x</i><sup>3</sup><i>y</i>", ok: false },
+        { k: "B", html: "−<i>x</i><sup>2</sup><i>y</i><sup>3</sup>", ok: false },
+        { k: "C", html: "4<i>y</i><sup>2</sup><i>x</i><sup>3</sup>", ok: true },
+        { k: "D", html: "7<i>x</i><sup>4</sup><i>y</i><sup>2</sup>", ok: false }
+      ],
+      why: "4<i>y</i><sup>2</sup><i>x</i><sup>3</sup> = 4<i>x</i><sup>3</sup><i>y</i><sup>2</sup>（唯一正解！）；A、B、D 各自有次方陷阱。"
+    },
+    {
+      target: "2<i>a</i><sup>2</sup><i>b</i><sup>3</sup><i>c</i>", plain: "2a²b³c",
+      opts: [
+        { k: "A", html: "−6<i>a</i><sup>2</sup><i>b</i><sup>3</sup><i>c</i>", ok: true },
+        { k: "B", html: "2<i>a</i><sup>2</sup><i>b</i><sup>3</sup>", ok: false },
+        { k: "C", html: "5<i>cb</i><sup>3</sup><i>a</i><sup>2</sup>", ok: true },
+        { k: "D", html: "2<i>a</i><sup>3</sup><i>b</i><sup>2</sup><i>c</i>", ok: false }
+      ],
+      why: "A 同 C 均含 <i>a</i><sup>2</sup><i>b</i><sup>3</sup><i>c</i>；B 漏了 <i>c</i>，D 的 <i>a</i><sup>3</sup><i>b</i><sup>2</sup> 次方對調了。"
+    },
+    {
+      target: "−9<i>x</i><sup>4</sup><i>y</i>", plain: "-9x⁴y",
+      opts: [
+        { k: "A", html: "9<i>x</i><sup>4</sup><i>y</i><sup>2</sup>", ok: false },
+        { k: "B", html: "<i>yx</i><sup>4</sup>", ok: true },
+        { k: "C", html: "−9<i>xy</i><sup>4</sup>", ok: false },
+        { k: "D", html: "−2<i>x</i><sup>4</sup><i>y</i>", ok: true }
+      ],
+      why: "B (<i>yx</i><sup>4</sup>) 同 D (−2<i>x</i><sup>4</sup><i>y</i>) 均係 <i>x</i><sup>4</sup><i>y</i><sup>1</sup>；A 多咗 <i>y</i> 平方，C 把 4 次方移到 <i>y</i>。"
+    },
+    {
+      target: "3<i>x</i><sup>2</sup><i>y</i><sup>2</sup><i>z</i>", plain: "3x²y²z",
+      opts: [
+        { k: "A", html: "−<i>x</i><sup>2</sup><i>y</i><sup>2</sup><i>z</i>", ok: true },
+        { k: "B", html: "3<i>x</i><sup>2</sup><i>yz</i><sup>2</sup>", ok: false },
+        { k: "C", html: "8<i>zy</i><sup>2</sup><i>x</i><sup>2</sup>", ok: true },
+        { k: "D", html: "3<i>xy</i><sup>2</sup><i>z</i><sup>2</sup>", ok: false }
+      ],
+      why: "要 <i>x</i><sup>2</sup><i>y</i><sup>2</sup><i>z</i><sup>1</sup>：A 同 C 正確！B 同 D 都把平方偷放到 <i>z</i> 身上了。"
+    }
+  ];
+
+  let s1Idx = 0;
+  let s1Picked = new Set();
+  let s1Checked = false;
+  let s1Results = [];
+
+  const s1DotsEl = document.getElementById("s1Dots");
+  const s1ProgTag = document.getElementById("s1ProgTag");
+  const s1ScoreTag = document.getElementById("s1ScoreTag");
+  const s1PtsTag = document.getElementById("s1PtsTag");
+  const s1QBadge = document.getElementById("s1QBadge");
+  const s1TargetExpr = document.getElementById("s1TargetExpr");
+  const s1OptionsGrid = document.getElementById("s1OptionsGrid");
+  const s1Feedback = document.getElementById("s1Feedback");
+  const s1ActionBtn = document.getElementById("s1ActionBtn");
+  const s1RestartBtn = document.getElementById("s1RestartBtn");
+
+  function updateS1Tags() {
+    const okCount = countStepCorrect("s1", s1Results);
+    s1ProgTag.textContent = `第 ${s1Idx + 1} / 10 題`;
+    s1ScoreTag.textContent = `答對 ${okCount} / 10`;
+    s1PtsTag.textContent = `本步 ${okCount * 2} / 20 分`;
+    renderDots(s1DotsEl, "s1", s1Idx, s1Results);
+  }
+
+  function renderS1Q() {
+    s1Picked = new Set();
+    s1Checked = false;
+    const q = s1Bank[s1Idx];
+    s1QBadge.textContent = `Q${s1Idx + 1}`;
+    s1TargetExpr.innerHTML = q.target;
+    s1Feedback.className = "q-feedback";
+    s1Feedback.innerHTML = "請點選所有與目標項為 Like Terms 的選項，然後按「檢查答案」。";
+    s1ActionBtn.textContent = "檢查答案";
+    s1ActionBtn.className = "ui-btn primary";
+
+    s1OptionsGrid.innerHTML = "";
+    q.opts.forEach((op) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mc-card";
+      btn.dataset.k = op.k;
+      btn.innerHTML = `
+        <div class="mc-left">
+          <span class="mc-letter">${op.k}</span>
+          <span class="mc-val math">${op.html}</span>
+        </div>
+        <span class="mc-state"></span>
+      `;
+      btn.addEventListener("click", () => {
+        if (s1Checked) return;
+        if (s1Picked.has(op.k)) s1Picked.delete(op.k);
+        else s1Picked.add(op.k);
+        btn.classList.toggle("picked", s1Picked.has(op.k));
+      });
+      s1OptionsGrid.appendChild(btn);
+    });
+    updateS1Tags();
+  }
+
+  function handleS1Action() {
+    if (!s1Checked) {
+      if (s1Picked.size === 0) {
+        s1Feedback.className = "q-feedback bad";
+        s1Feedback.textContent = "請最少揀選 1 個選項先再檢查！";
+        return;
+      }
+      const q = s1Bank[s1Idx];
+      s1Checked = true;
+      const expected = q.opts.filter((o) => o.ok).map((o) => o.k);
+      const pickedArr = Array.from(s1Picked).sort();
+      const allGood = expected.length === pickedArr.length && expected.every((k) => s1Picked.has(k));
+
+      s1Results[s1Idx] = allGood;
+      s1OptionsGrid.querySelectorAll(".mc-card").forEach((card) => {
+        card.disabled = true;
+        const op = q.opts.find((o) => o.k === card.dataset.k);
+        const isPicked = s1Picked.has(op.k);
+        const st = card.querySelector(".mc-state");
+        if (op.ok && isPicked) {
+          card.classList.add("res-ok");
+          st.textContent = "✓ 正確"; st.style.color = "var(--teal)";
+        } else if (op.ok && !isPicked) {
+          card.classList.add("res-miss");
+          st.textContent = "漏選了 ✓"; st.style.color = "var(--teal)";
+        } else if (!op.ok && isPicked) {
+          card.classList.add("res-bad");
+          st.textContent = "✗ 次方陷阱"; st.style.color = "var(--orange)";
+        }
+      });
+
+      s1Feedback.className = allGood ? "q-feedback ok" : "q-feedback bad";
+      s1Feedback.innerHTML = `${allGood ? "<b>✓ 全中！（+2 分）</b>" : `<b>✗ 正確應選：${expected.join(", ")}</b>`}　${q.why}`;
+
+      submitQuizItem(
+        `s1-q${pad2(s1Idx + 1)}`,
+        `Step 1 Q${s1Idx + 1}: Like terms of ${q.plain}`,
+        `Picked [${pickedArr.join(",")}] (Ans: ${expected.join(",")})`,
+        allGood
+      );
+      updateS1Tags();
+
+      if (s1Idx < 9) {
+        s1ActionBtn.textContent = "下一題 →";
+        s1ActionBtn.className = "ui-btn primary";
+      } else {
+        s1ActionBtn.textContent = "↺ 再挑戰一輪";
+        s1ActionBtn.className = "ui-btn teal";
+      }
+    } else {
+      if (s1Idx < 9) { s1Idx++; renderS1Q(); }
+      else { s1Idx = 0; s1Results = []; renderS1Q(); }
+    }
+  }
+
+  s1ActionBtn.addEventListener("click", handleS1Action);
+  s1RestartBtn.addEventListener("click", () => { s1Idx = 0; s1Results = []; renderS1Q(); });
+  renderS1Q();
+
+  /* =========================================================
+     SLIDE 4: STEP 2 CONCEPT INTERACTIVE TOGGLE
+  ========================================================= */
+  const s2ToggleOneBtn = document.getElementById("s2ToggleOneBtn");
+  let s2ShowOne = false;
+  s2ToggleOneBtn.addEventListener("click", () => {
+    s2ShowOne = !s2ShowOne;
+    document.getElementById("s2Hid1").innerHTML = s2ShowOne ? '<span style="color:var(--violet);">−1</span> · <i>x</i><sup>2</sup>' : "−<i>x</i><sup>2</sup>";
+    document.getElementById("s2Hid2").innerHTML = s2ShowOne ? '<span style="color:var(--violet);">−1</span> · <i>a</i><sup>3</sup><i>b</i>' : "−<i>a</i><sup>3</sup><i>b</i>";
+    s2ToggleOneBtn.textContent = s2ShowOne ? "👁 收起隱形「1」字" : "👁 顯示隱形「1」字";
+  });
+
+  /* =========================================================
+     SHARED NUMERIC QUIZ ENGINE (Step 2, Step 3, Step 5)
+  ========================================================= */
+  function createNumericQuiz(cfg) {
+    let idx = 0;
+    let checked = false;
+    let results = [];
+
+    const dotsEl = document.getElementById(cfg.dotsId);
+    const progTag = document.getElementById(cfg.progId);
+    const scoreTag = document.getElementById(cfg.scoreId);
+    const ptsTag = document.getElementById(cfg.ptsId);
+    const modeTag = cfg.modeId ? document.getElementById(cfg.modeId) : null;
+    const askLine = document.getElementById(cfg.askId);
+    const exprEl = document.getElementById(cfg.exprId);
+    const inputEl = document.getElementById(cfg.inputId);
+    const inputLabelEl = cfg.inputLabelId ? document.getElementById(cfg.inputLabelId) : null;
+    const feedbackEl = document.getElementById(cfg.feedbackId);
+    const actionBtn = document.getElementById(cfg.actionId);
+    const restartBtn = document.getElementById(cfg.restartId);
+    const keypadEl = document.getElementById(cfg.keypadId);
+
+    function updateHeader() {
+      const okCount = countStepCorrect(cfg.prefix, results);
+      progTag.textContent = `第 ${idx + 1} / 10 題`;
+      scoreTag.textContent = `答對 ${okCount} / 10`;
+      ptsTag.textContent = `本步 ${okCount * 2} / 20 分`;
+      renderDots(dotsEl, cfg.prefix, idx, results);
+    }
+
+    function renderQ() {
+      checked = false;
+      const q = cfg.bank[idx];
+      if (modeTag && q.badge) {
+        modeTag.textContent = q.badge;
+        modeTag.className = "tag " + (q.badgeColor || "violet");
+      }
+      askLine.innerHTML = q.askHtml;
+      exprEl.innerHTML = q.exprHtml;
+      if (inputLabelEl && q.labelText) inputLabelEl.textContent = q.labelText;
+      inputEl.value = "";
+      inputEl.disabled = false;
+      feedbackEl.className = "q-feedback";
+      feedbackEl.innerHTML = cfg.defaultPrompt;
+      actionBtn.textContent = "檢查答案";
+      actionBtn.className = "ui-btn primary";
+      updateHeader();
+    }
+
+    function handleAction() {
+      if (!checked) {
+        const raw = inputEl.value.trim().replace("−", "-");
+        const val = parseInt(raw, 10);
+        if (!raw || Number.isNaN(val) || !/^[+-]?\d+$/.test(raw)) {
+          feedbackEl.className = "q-feedback bad";
+          feedbackEl.textContent = "請輸入一個整數（負數請加 − 號，例如 -6 或 -1）！";
+          return;
+        }
+        const q = cfg.bank[idx];
+        checked = true;
+        inputEl.disabled = true;
+        const ok = val === q.ans;
+        results[idx] = ok;
+
+        feedbackEl.className = ok ? "q-feedback ok" : "q-feedback bad";
+        feedbackEl.innerHTML = `${ok ? `<b>✓ 答對：${q.ans}（+2 分）</b>` : `<b>✗ 正解係 ${q.ans}</b>（你輸入了 ${val}）`}　${q.why}`;
+
+        submitQuizItem(
+          `${cfg.prefix}-q${pad2(idx + 1)}`,
+          `${cfg.stepTitle} Q${idx + 1}: ${q.logTitle}`,
+          String(val),
+          ok
+        );
+        updateHeader();
+
+        if (idx < 9) {
+          actionBtn.textContent = "下一題 →";
+          actionBtn.className = "ui-btn primary";
+        } else {
+          actionBtn.textContent = "↺ 再挑戰一輪";
+          actionBtn.className = "ui-btn teal";
+        }
+      } else {
+        if (idx < 9) { idx++; renderQ(); setTimeout(() => inputEl.focus(), 20); }
+        else { idx = 0; results = []; renderQ(); }
+      }
+    }
+
+    buildKeypad(keypadEl, (k) => {
+      if (k === "enter") { handleAction(); return; }
+      if (checked) return;
+      if (k === "del") inputEl.value = inputEl.value.slice(0, -1);
+      else if (k === "neg") {
+        if (inputEl.value.startsWith("-")) inputEl.value = inputEl.value.slice(1);
+        else inputEl.value = "-" + inputEl.value;
+      } else {
+        if (inputEl.value.length < 5) inputEl.value += k;
+      }
+      inputEl.focus();
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); handleAction(); }
+    });
+    actionBtn.addEventListener("click", handleAction);
+    restartBtn.addEventListener("click", () => { idx = 0; results = []; renderQ(); });
+    renderQ();
+    return { updateHeader };
+  }
+
+  /* =========================================================
+     SLIDE 5: STEP 2 QUIZ DATA (3 positive + 4 negative + 3 negative sign only)
+  ========================================================= */
+  const s2Bank = [
+    // Q1-3: Positive integral coefficients
+    { badge: "熱身 · 正整數係數 (1/3)", badgeColor: "teal", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>x</i><sup>2</sup></span> in:", exprHtml: "3<i>x</i><sup>2</sup> + 5<i>x</i> + 8", ans: 3, logTitle: "Coeff of x² in 3x²+5x+8", why: "<span class='math'>3<i>x</i><sup>2</sup></span> 前面的數字係 3。" },
+    { badge: "熱身 · 正整數係數 (2/3)", badgeColor: "teal", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>y</i><sup>2</sup></span> in:", exprHtml: "2<i>y</i><sup>3</sup> + 4<i>y</i><sup>2</sup> + 7<i>y</i> + 1", ans: 4, logTitle: "Coeff of y² in 2y³+4y²+7y+1", why: "尋找 <span class='math'><i>y</i><sup>2</sup></span> 那一項（+4<i>y</i><sup>2</sup>），係數係 4。" },
+    { badge: "熱身 · 正整數係數 (3/3)", badgeColor: "teal", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>ab</i></span> in:", exprHtml: "6<i>a</i><sup>2</sup><i>b</i> + 5<i>ab</i> + 9", ans: 5, logTitle: "Coeff of ab in 6a²b+5ab+9", why: "留意唔好睇錯做 <i>a</i><sup>2</sup><i>b</i>！<span class='math'>5<i>ab</i></span> 的係數係 5。" },
+    // Q4-7: Negative coefficients
+    { badge: "進階 · 負數係數 (1/4)", badgeColor: "orange", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>x</i></span> in:", exprHtml: "4<i>x</i><sup>2</sup> − 6<i>x</i> + 3", ans: -6, logTitle: "Coeff of x in 4x²-6x+3", why: "<i>x</i> 項連埋前面減號係 <span class='math'>−6<i>x</i></span>，所以係 −6！" },
+    { badge: "進階 · 負數係數 (2/4)", badgeColor: "orange", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>x</i><sup>2</sup></span> in:", exprHtml: "5<i>x</i><sup>3</sup> − 8<i>x</i><sup>2</sup> + 2<i>x</i> − 1", ans: -8, logTitle: "Coeff of x² in 5x³-8x²+2x-1", why: "這一項係 <span class='math'>−8<i>x</i><sup>2</sup></span>，負號千祈唔好漏：−8。" },
+    { badge: "進階 · 負數係數 (3/4)", badgeColor: "orange", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>a</i><sup>2</sup><i>b</i></span> in:", exprHtml: "−9<i>a</i><sup>2</sup><i>b</i> + 4<i>ab</i> + 7", ans: -9, logTitle: "Coeff of a²b in -9a²b+4ab+7", why: "第一項 <span class='math'>−9<i>a</i><sup>2</sup><i>b</i></span> 的係數係 −9。" },
+    { badge: "進階 · 負數係數 (4/4)", badgeColor: "orange", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>q</i><sup>2</sup></span> in:", exprHtml: "3<i>p</i><sup>3</sup> + 2<i>pq</i> − 7<i>q</i><sup>2</sup> + 5", ans: -7, logTitle: "Coeff of q² in 3p³+2pq-7q²+5", why: "<span class='math'>−7<i>q</i><sup>2</sup></span> 前面有減號，因此係數為 −7。" },
+    // Q8-10: Negative sign only (-1)
+    { badge: "終極陷阱 · 只有負號 (1/3)", badgeColor: "violet", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>x</i></span> in:", exprHtml: "5<i>x</i><sup>2</sup> − <i>x</i> + 4", ans: -1, logTitle: "Coeff of x in 5x²-x+4", why: "<span class='math'>−<i>x</i> = −1 · <i>x</i></span>，前面只有負號就代表 −1！" },
+    { badge: "終極陷阱 · 只有負號 (2/3)", badgeColor: "violet", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>x</i><sup>2</sup><i>y</i></span> in:", exprHtml: "2<i>x</i><sup>3</sup> − <i>x</i><sup>2</sup><i>y</i> + 6<i>y</i> − 3", ans: -1, logTitle: "Coeff of x²y in 2x³-x²y+6y-3", why: "<span class='math'>−<i>x</i><sup>2</sup><i>y</i> = −1 · <i>x</i><sup>2</sup><i>y</i></span>，係數係 −1。" },
+    { badge: "終極陷阱 · 只有負號 (3/3)", badgeColor: "violet", askHtml: "Find the <b>coefficient</b> of <span class='math'><i>a</i><sup>2</sup><i>b</i><sup>3</sup></span> in:", exprHtml: "−<i>a</i><sup>2</sup><i>b</i><sup>3</sup> + 3<i>ab</i> − 8", ans: -1, logTitle: "Coeff of a²b³ in -a²b³+3ab-8", why: "<span class='math'>−<i>a</i><sup>2</sup><i>b</i><sup>3</sup></span> 藏住隱形 1 同負號，係數係 −1！" }
+  ];
+
+  const step2Quiz = createNumericQuiz({
+    prefix: "s2", stepTitle: "Step 2", bank: s2Bank,
+    dotsId: "s2Dots", progId: "s2ProgTag", modeId: "s2StageTag", scoreId: "s2ScoreTag", ptsId: "s2PtsTag",
+    askId: "s2AskLine", exprId: "s2Expr", inputId: "s2Input", feedbackId: "s2Feedback",
+    actionId: "s2ActionBtn", restartId: "s2RestartBtn", keypadId: "s2Keypad",
+    defaultPrompt: "輸入整數答案（負數記得加 − 號），再按「檢查答案」。"
+  });
+
+  /* =========================================================
+     SLIDE 6: STEP 3 CONCEPT MULTI-VAR INTERACTIVE
+  ========================================================= */
+  const s3ConceptDemos = [
+    {
+      pills: ["<i>x</i><sup>3</sup> → 3", "<i>y</i><sup>2</sup> → 2"],
+      sum: "3 + 2 = 5",
+      note: "記住！唔係揀最大嘅 3，係兩個次方加埋！"
+    },
+    {
+      pills: ["<i>x</i><sup>4</sup> → 4", "<i>y</i><sup>1</sup> → 1 (隱形 1！)"],
+      sum: "4 + 1 = 5",
+      note: "見唔到指數嘅 <i>y</i> 其實係 <i>y</i><sup>1</sup>，千祈唔好只答 4！"
+    },
+    {
+      pills: ["<i>a</i><sup>2</sup> → 2", "<i>b</i><sup>3</sup> → 3", "<i>c</i><sup>2</sup> → 2"],
+      sum: "2 + 3 + 2 = 7",
+      note: "有三個字母就將三個次方一齊相加！"
+    }
+  ];
+  const s3MonoBtns = document.querySelectorAll("#s3MonoBtns .mono-btn");
+  const s3MonoBreakdown = document.getElementById("s3MonoBreakdown");
+
+  function renderS3Mono(i) {
+    s3MonoBtns.forEach((b, k) => b.classList.toggle("active", k === i));
+    const d = s3ConceptDemos[i];
+    s3MonoBreakdown.innerHTML = `
+      <div style="font-size:16px;color:#93c5fd;font-weight:800;">逐步加總全部變數的次方：</div>
+      <div class="deg-pills math">
+        ${d.pills.map((p) => `<span class="deg-pill">${p}</span>`).join("<span>+</span>")}
+        <span>=</span>
+        <span class="deg-sum">Degree ${d.sum.split("=").pop().trim()}</span>
+      </div>
+      <div style="font-size:16px;color:#e2e8f0;font-weight:650;">${d.note}</div>
+    `;
+  }
+  s3MonoBtns.forEach((b) => b.addEventListener("click", () => renderS3Mono(Number(b.dataset.idx))));
+  renderS3Mono(0);
+
+  /* =========================================================
+     SLIDE 7: STEP 3 QUIZ DATA (10 MIXED COEFF & DEGREE OF TERM)
+  ========================================================= */
+  const s3Bank = [
+    { badge: "今題問：Degree", badgeColor: "violet", askHtml: "What is the <b>degree</b> of this term?", exprHtml: "5<i>x</i><sup>4</sup>", labelText: "Degree =", ans: 4, logTitle: "Degree of 5x⁴", why: "只有 <i>x</i><sup>4</sup>，Degree 係 4（唔好答咗係數 5！）。" },
+    { badge: "今題問：Coefficient", badgeColor: "orange", askHtml: "What is the <b>coefficient</b> of this term?", exprHtml: "−6<i>x</i><sup>3</sup>", labelText: "Coefficient =", ans: -6, logTitle: "Coeff of -6x³", why: "問 Coefficient 要答前面數字連負號：−6。" },
+    { badge: "今題問：Degree", badgeColor: "violet", askHtml: "What is the <b>degree</b> of this term?", exprHtml: "4<i>x</i><sup>3</sup><i>y</i><sup>2</sup>", labelText: "Degree =", ans: 5, logTitle: "Degree of 4x³y²", why: "多變量要把次方相加：3 + 2 = 5（唔係揀最大嘅 3！）。" },
+    { badge: "今題問：Coefficient", badgeColor: "orange", askHtml: "What is the <b>coefficient</b> of this term?", exprHtml: "−<i>xy</i><sup>2</sup>", labelText: "Coefficient =", ans: -1, logTitle: "Coeff of -xy²", why: "<span class='math'>−<i>xy</i><sup>2</sup> = −1 · <i>xy</i><sup>2</sup></span>，前面得負號即係 −1！" },
+    { badge: "今題問：Degree", badgeColor: "violet", askHtml: "What is the <b>degree</b> of this term?", exprHtml: "7<i>a</i><sup>4</sup><i>b</i>", labelText: "Degree =", ans: 5, logTitle: "Degree of 7a⁴b", why: "記得 <span class='math'><i>b</i> = <i>b</i><sup>1</sup></span>！所以 4 + 1 = 5。" },
+    { badge: "今題問：Coefficient", badgeColor: "orange", askHtml: "What is the <b>coefficient</b> of this term?", exprHtml: "−9<i>m</i><sup>2</sup><i>n</i><sup>5</sup>", labelText: "Coefficient =", ans: -9, logTitle: "Coeff of -9m²n⁵", why: "前面數字連負號係 −9（5+2=7 係 Degree，唔好答錯！）。" },
+    { badge: "今題問：Degree", badgeColor: "violet", askHtml: "What is the <b>degree</b> of this term?", exprHtml: "−<i>x</i><sup>2</sup><i>y</i><sup>3</sup><i>z</i>", labelText: "Degree =", ans: 6, logTitle: "Degree of -x²y³z", why: "<span class='math'><i>x</i><sup>2</sup><i>y</i><sup>3</sup><i>z</i><sup>1</sup></span>：2 + 3 + 1 = 6。" },
+    { badge: "今題問：Coefficient", badgeColor: "orange", askHtml: "What is the <b>coefficient</b> of this term?", exprHtml: "−<i>p</i><sup>3</sup><i>q</i>", labelText: "Coefficient =", ans: -1, logTitle: "Coeff of -p³q", why: "只見負號喺前面，隱形係數係 −1。" },
+    { badge: "今題問：Degree", badgeColor: "violet", askHtml: "What is the <b>degree</b> of this term?", exprHtml: "8<i>a</i><sup>2</sup><i>b</i><sup>2</sup><i>c</i><sup>3</sup>", labelText: "Degree =", ans: 7, logTitle: "Degree of 8a²b²c³", why: "三個變數次方全加：2 + 2 + 3 = 7。" },
+    { badge: "今題問：Degree（常數項！）", badgeColor: "teal", askHtml: "What is the <b>degree</b> of this constant term?", exprHtml: "−12", labelText: "Degree =", ans: 0, logTitle: "Degree of constant -12", why: "純數字冇任何變數（<span class='math'>−12<i>x</i><sup>0</sup></span>），Degree 係 0！" }
+  ];
+
+  const step3Quiz = createNumericQuiz({
+    prefix: "s3", stepTitle: "Step 3", bank: s3Bank,
+    dotsId: "s3Dots", progId: "s3ProgTag", modeId: "s3ModeTag", scoreId: "s3ScoreTag", ptsId: "s3PtsTag",
+    askId: "s3AskLine", exprId: "s3Expr", inputId: "s3Input", inputLabelId: "s3InputLabel",
+    feedbackId: "s3Feedback", actionId: "s3ActionBtn", restartId: "s3RestartBtn", keypadId: "s3Keypad",
+    defaultPrompt: "注意看清左上角紫色／橙色標籤，再作答！"
+  });
+
+  /* =========================================================
+     SLIDE 8: STEP 4 CONCEPT TABULAR EXAMPLES
+  ========================================================= */
+  const s4Examples = [
+    {
+      poly: "3<i>x</i><sup>2</sup><i>y</i> + 5<i>x</i><sup>4</sup> − 2<i>x</i><sup>3</sup><i>y</i><sup>2</sup> + 7",
+      rows: [
+        ["3<i>x</i><sup>2</sup><i>y</i>", "2 + 1", 3, false],
+        ["+5<i>x</i><sup>4</sup>", "4", 4, false],
+        ["−2<i>x</i><sup>3</sup><i>y</i><sup>2</sup>", "3 + 2", 5, true],
+        ["+7", "no variable", 0, false]
+      ],
+      ansDeg: 5, ansTerm: "−2<i>x</i><sup>3</sup><i>y</i><sup>2</sup>"
+    },
+    {
+      poly: "−<i>x</i><sup>5</sup> + 4<i>x</i><sup>2</sup><i>y</i><sup>4</sup> − 6<i>xy</i> + 1",
+      rows: [
+        ["−<i>x</i><sup>5</sup>", "5", 5, false],
+        ["+4<i>x</i><sup>2</sup><i>y</i><sup>4</sup>", "2 + 4", 6, true],
+        ["−6<i>xy</i>", "1 + 1", 2, false],
+        ["+1", "no variable", 0, false]
+      ],
+      ansDeg: 6, ansTerm: "4<i>x</i><sup>2</sup><i>y</i><sup>4</sup>"
+    },
+    {
+      poly: "−<i>a</i><sup>3</sup><i>b</i><sup>2</sup> + 2<i>a</i><sup>4</sup> − 9<i>ab</i><sup>5</sup> + 8",
+      rows: [
+        ["−<i>a</i><sup>3</sup><i>b</i><sup>2</sup>", "3 + 2", 5, false],
+        ["+2<i>a</i><sup>4</sup>", "4", 4, false],
+        ["−9<i>ab</i><sup>5</sup>", "1 + 5", 6, true],
+        ["+8", "no variable", 0, false]
+      ],
+      ansDeg: 6, ansTerm: "−9<i>ab</i><sup>5</sup>"
+    }
+  ];
+
+  const s4ExTabs = document.querySelectorAll("#s4ExTabs button");
+  const s4ExPoly = document.getElementById("s4ExPoly");
+  const s4ExBody = document.getElementById("s4ExBody");
+  const s4ExConclusion = document.getElementById("s4ExConclusion");
+
+  function renderS4Example(i) {
+    s4ExTabs.forEach((b, k) => b.classList.toggle("active", k === i));
+    const ex = s4Examples[i];
+    s4ExPoly.innerHTML = ex.poly;
+    s4ExBody.innerHTML = ex.rows.map(([t, sum, d, win]) => `
+      <tr class="${win ? "win" : ""}">
+        <td class="math">${t}</td>
+        <td class="muted" style="font-size:16px;">${sum}</td>
+        <td><strong style="color:${win ? "var(--teal)" : "var(--ink)"};">${d}${win ? " ★ 最高！" : ""}</strong></td>
+      </tr>
+    `).join("");
+    s4ExConclusion.innerHTML = `結論：Degree of Polynomial = <span style="font-size:18px;">${ex.ansDeg}</span>　｜　最高次方項 (Term with highest degree)：<span class="math" style="font-size:18px;">${ex.ansTerm}</span>`;
+  }
+  s4ExTabs.forEach((b) => b.addEventListener("click", () => renderS4Example(Number(b.dataset.ex))));
+  renderS4Example(0);
+
+  /* =========================================================
+     SLIDE 9: STEP 4 QUIZ (10 TABULAR POLYNOMIAL DEGREE QUIZZES)
+  ========================================================= */
+  const s4Bank = [
+    {
+      poly: "3<i>x</i><sup>2</sup> + 5<i>x</i><sup>4</sup> − 2<i>x</i> + 7",
+      plain: "3x² + 5x⁴ - 2x + 7",
+      terms: [
+        { html: "3<i>x</i><sup>2</sup>", deg: 2 },
+        { html: "+5<i>x</i><sup>4</sup>", deg: 4 },
+        { html: "−2<i>x</i>", deg: 1 },
+        { html: "+7", deg: 0 }
+      ],
+      winIdx: 1, maxDeg: 4
+    },
+    {
+      poly: "−4<i>y</i><sup>3</sup> + 2<i>y</i><sup>5</sup> − 6<i>y</i> + 1",
+      plain: "-4y³ + 2y⁵ - 6y + 1",
+      terms: [
+        { html: "−4<i>y</i><sup>3</sup>", deg: 3 },
+        { html: "+2<i>y</i><sup>5</sup>", deg: 5 },
+        { html: "−6<i>y</i>", deg: 1 },
+        { html: "+1", deg: 0 }
+      ],
+      winIdx: 1, maxDeg: 5
+    },
+    {
+      poly: "2<i>x</i><sup>2</sup><i>y</i> + 5<i>x</i><sup>4</sup> − 3<i>xy</i>",
+      plain: "2x²y + 5x⁴ - 3xy",
+      terms: [
+        { html: "2<i>x</i><sup>2</sup><i>y</i>", deg: 3 },
+        { html: "+5<i>x</i><sup>4</sup>", deg: 4 },
+        { html: "−3<i>xy</i>", deg: 2 }
+      ],
+      winIdx: 1, maxDeg: 4
+    },
+    {
+      poly: "6<i>x</i><sup>3</sup> − <i>x</i><sup>2</sup><i>y</i><sup>2</sup> + 4<i>y</i> + 9",
+      plain: "6x³ - x²y² + 4y + 9",
+      terms: [
+        { html: "6<i>x</i><sup>3</sup>", deg: 3 },
+        { html: "−<i>x</i><sup>2</sup><i>y</i><sup>2</sup>", deg: 4 },
+        { html: "+4<i>y</i>", deg: 1 },
+        { html: "+9", deg: 0 }
+      ],
+      winIdx: 1, maxDeg: 4
+    },
+    {
+      poly: "3<i>a</i><sup>4</sup><i>b</i> + 2<i>a</i><sup>4</sup> − 7<i>ab</i> + 8",
+      plain: "3a⁴b + 2a⁴ - 7ab + 8",
+      terms: [
+        { html: "3<i>a</i><sup>4</sup><i>b</i>", deg: 5 },
+        { html: "+2<i>a</i><sup>4</sup>", deg: 4 },
+        { html: "−7<i>ab</i>", deg: 2 },
+        { html: "+8", deg: 0 }
+      ],
+      winIdx: 0, maxDeg: 5
+    },
+    {
+      poly: "−5<i>m</i><sup>3</sup><i>n</i><sup>2</sup> + 4<i>m</i><sup>4</sup> + 2<i>mn</i><sup>3</sup> − 1",
+      plain: "-5m³n² + 4m⁴ + 2mn³ - 1",
+      terms: [
+        { html: "−5<i>m</i><sup>3</sup><i>n</i><sup>2</sup>", deg: 5 },
+        { html: "+4<i>m</i><sup>4</sup>", deg: 4 },
+        { html: "+2<i>mn</i><sup>3</sup>", deg: 4 },
+        { html: "−1", deg: 0 }
+      ],
+      winIdx: 0, maxDeg: 5
+    },
+    {
+      poly: "2<i>x</i><sup>2</sup><i>y</i><sup>3</sup> − 6<i>xy</i><sup>5</sup> + 3<i>x</i><sup>4</sup> + 7",
+      plain: "2x²y³ - 6xy⁵ + 3x⁴ + 7",
+      terms: [
+        { html: "2<i>x</i><sup>2</sup><i>y</i><sup>3</sup>", deg: 5 },
+        { html: "−6<i>xy</i><sup>5</sup>", deg: 6 },
+        { html: "+3<i>x</i><sup>4</sup>", deg: 4 },
+        { html: "+7", deg: 0 }
+      ],
+      winIdx: 1, maxDeg: 6
+    },
+    {
+      poly: "−<i>a</i><sup>2</sup><i>b</i><sup>2</sup><i>c</i><sup>2</sup> + 4<i>a</i><sup>4</sup><i>b</i> + 3<i>c</i><sup>3</sup> − 5",
+      plain: "-a²b²c² + 4a⁴b + 3c³ - 5",
+      terms: [
+        { html: "−<i>a</i><sup>2</sup><i>b</i><sup>2</sup><i>c</i><sup>2</sup>", deg: 6 },
+        { html: "+4<i>a</i><sup>4</sup><i>b</i>", deg: 5 },
+        { html: "+3<i>c</i><sup>3</sup>", deg: 3 },
+        { html: "−5", deg: 0 }
+      ],
+      winIdx: 0, maxDeg: 6
+    },
+    {
+      poly: "7<i>p</i><sup>4</sup> − 3<i>p</i><sup>2</sup><i>q</i><sup>4</sup> + <i>pq</i><sup>3</sup> − 10",
+      plain: "7p⁴ - 3p²q⁴ + pq³ - 10",
+      terms: [
+        { html: "7<i>p</i><sup>4</sup>", deg: 4 },
+        { html: "−3<i>p</i><sup>2</sup><i>q</i><sup>4</sup>", deg: 6 },
+        { html: "+<i>pq</i><sup>3</sup>", deg: 4 },
+        { html: "−10", deg: 0 }
+      ],
+      winIdx: 1, maxDeg: 6
+    },
+    {
+      poly: "−<i>x</i><sup>5</sup><i>y</i><sup>2</sup> + 8<i>x</i><sup>6</sup> + 2<i>x</i><sup>3</sup><i>y</i><sup>3</sup> − 4",
+      plain: "-x⁵y² + 8x⁶ + 2x³y³ - 4",
+      terms: [
+        { html: "−<i>x</i><sup>5</sup><i>y</i><sup>2</sup>", deg: 7 },
+        { html: "+8<i>x</i><sup>6</sup>", deg: 6 },
+        { html: "+2<i>x</i><sup>3</sup><i>y</i><sup>3</sup>", deg: 6 },
+        { html: "−4", deg: 0 }
+      ],
+      winIdx: 0, maxDeg: 7
+    }
+  ];
+
+  let s4Idx = 0;
+  let s4Checked = false;
+  let s4Results = [];
+  let s4PickedTerm = null;
+  let s4ActiveInput = null;
+
+  const s4DotsEl = document.getElementById("s4Dots");
+  const s4ProgTag = document.getElementById("s4ProgTag");
+  const s4ScoreTag = document.getElementById("s4ScoreTag");
+  const s4PtsTag = document.getElementById("s4PtsTag");
+  const s4PolyExpr = document.getElementById("s4PolyExpr");
+  const s4QuizBody = document.getElementById("s4QuizBody");
+  const s4PolyDegInput = document.getElementById("s4PolyDegInput");
+  const s4Feedback = document.getElementById("s4Feedback");
+  const s4ActionBtn = document.getElementById("s4ActionBtn");
+  const s4RestartBtn = document.getElementById("s4RestartBtn");
+  const s4Keypad = document.getElementById("s4Keypad");
+
+  function updateS4Header() {
+    const okCount = countStepCorrect("s4", s4Results);
+    s4ProgTag.textContent = `第 ${s4Idx + 1} / 10 題`;
+    s4ScoreTag.textContent = `答對 ${okCount} / 10`;
+    s4PtsTag.textContent = `本步 ${okCount * 2} / 20 分`;
+    renderDots(s4DotsEl, "s4", s4Idx, s4Results);
+  }
+
+  function setS4ActiveInput(inp) {
+    document.querySelectorAll("#slide9Focused, .tbl-deg-inp").forEach((el) => el.classList.remove("focused"));
+    s4ActiveInput = inp;
+    if (inp) inp.classList.add("focused");
+  }
+
+  function renderS4Q() {
+    s4Checked = false;
+    s4PickedTerm = null;
+    const q = s4Bank[s4Idx];
+    s4PolyExpr.innerHTML = q.poly;
+    s4PolyDegInput.value = "";
+    s4PolyDegInput.disabled = false;
+    s4PolyDegInput.className = "tbl-deg-inp";
+    s4Feedback.className = "q-feedback";
+    s4Feedback.textContent = "① 先在表格填入每項 Degree → ② 點選最高次方項 → ③ 填寫全式 Degree。";
+    s4ActionBtn.textContent = "檢查答案";
+    s4ActionBtn.className = "ui-btn primary";
+
+    s4QuizBody.innerHTML = "";
+    q.terms.forEach((t, ti) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="math">${t.html}</td>
+        <td><input type="text" inputmode="numeric" class="tbl-deg-inp s4-term-inp" data-ti="${ti}" placeholder="?" autocomplete="off"></td>
+        <td><button type="button" class="pick-term-btn" data-ti="${ti}">設為最高項 ★</button></td>
+      `;
+      s4QuizBody.appendChild(tr);
+    });
+
+    const termInputs = Array.from(s4QuizBody.querySelectorAll(".s4-term-inp"));
+    const termPickBtns = Array.from(s4QuizBody.querySelectorAll(".pick-term-btn"));
+    const allInputs = [...termInputs, s4PolyDegInput];
+
+    allInputs.forEach((inp, ai) => {
+      inp.addEventListener("focus", () => setS4ActiveInput(inp));
+      inp.addEventListener("click", () => setS4ActiveInput(inp));
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (ai + 1 < allInputs.length) {
+            allInputs[ai + 1].focus();
+            setS4ActiveInput(allInputs[ai + 1]);
+          } else {
+            handleS4Action();
+          }
+        }
+      });
+    });
+
+    termPickBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (s4Checked) return;
+        s4PickedTerm = Number(btn.dataset.ti);
+        termPickBtns.forEach((b, k) => b.classList.toggle("picked", k === s4PickedTerm));
+      });
+    });
+
+    setS4ActiveInput(termInputs[0]);
+    updateS4Header();
+  }
+
+  s4PolyDegInput.addEventListener("focus", () => setS4ActiveInput(s4PolyDegInput));
+  s4PolyDegInput.addEventListener("click", () => setS4ActiveInput(s4PolyDegInput));
+  s4PolyDegInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); handleS4Action(); }
+  });
+
+  function handleS4Action() {
+    if (!s4Checked) {
+      const q = s4Bank[s4Idx];
+      const termInputs = Array.from(s4QuizBody.querySelectorAll(".s4-term-inp"));
+      const termVals = termInputs.map((inp) => parseInt(inp.value.trim(), 10));
+      const polyVal = parseInt(s4PolyDegInput.value.trim(), 10);
+
+      if (termVals.some(Number.isNaN) || Number.isNaN(polyVal) || s4PickedTerm === null) {
+        s4Feedback.className = "q-feedback bad";
+        s4Feedback.textContent = "請填齊表格每一項嘅 Degree、點選最高次方項，同埋填寫全式 Degree！";
+        return;
+      }
+
+      s4Checked = true;
+      let termsOk = true;
+      const rows = Array.from(s4QuizBody.querySelectorAll("tr"));
+      const termPickBtns = Array.from(s4QuizBody.querySelectorAll(".pick-term-btn"));
+
+      termInputs.forEach((inp, ti) => {
+        inp.disabled = true;
+        const ok = termVals[ti] === q.terms[ti].deg;
+        if (!ok) termsOk = false;
+        inp.classList.add(ok ? "ok" : "bad");
+        if (ti === q.winIdx) rows[ti].classList.add("win");
+        else if (!ok) rows[ti].classList.add("err");
+      });
+
+      const pickOk = s4PickedTerm === q.winIdx;
+      const polyOk = polyVal === q.maxDeg;
+      s4PolyDegInput.disabled = true;
+      s4PolyDegInput.classList.add(polyOk ? "ok" : "bad");
+
+      termPickBtns.forEach((btn, ti) => {
+        btn.disabled = true;
+        btn.classList.remove("picked");
+        if (ti === q.winIdx) btn.classList.add("ok");
+        else if (ti === s4PickedTerm && !pickOk) btn.classList.add("bad");
+      });
+
+      const allOk = termsOk && pickOk && polyOk;
+      s4Results[s4Idx] = allOk;
+
+      const degListStr = q.terms.map((t) => t.deg).join(", ");
+      s4Feedback.className = allOk ? "q-feedback ok" : "q-feedback bad";
+      s4Feedback.innerHTML = `${allOk ? "<b>✓ 表格全對！（+2 分）</b>" : "<b>✗ 有部分格仔答錯！</b>"}　各項次方：[${degListStr}] → 最高係 <b>${q.maxDeg}</b>（來自 <span class="math">${q.terms[q.winIdx].html}</span>）。`;
+
+      submitQuizItem(
+        `s4-q${pad2(s4Idx + 1)}`,
+        `Step 4 Q${s4Idx + 1}: Degree of ${q.plain}`,
+        `Table[${termVals.join(",")}], Win=${s4PickedTerm + 1}, PolyDeg=${polyVal}`,
+        allOk
+      );
+      updateS4Header();
+
+      if (s4Idx < 9) {
+        s4ActionBtn.textContent = "下一題 →";
+        s4ActionBtn.className = "ui-btn primary";
+      } else {
+        s4ActionBtn.textContent = "↺ 再挑戰一輪";
+        s4ActionBtn.className = "ui-btn teal";
+      }
+    } else {
+      if (s4Idx < 9) { s4Idx++; renderS4Q(); }
+      else { s4Idx = 0; s4Results = []; renderS4Q(); }
+    }
+  }
+
+  buildKeypad(s4Keypad, (k) => {
+    if (k === "enter") { handleS4Action(); return; }
+    if (s4Checked || !s4ActiveInput || s4ActiveInput.disabled) return;
+    if (k === "del") s4ActiveInput.value = s4ActiveInput.value.slice(0, -1);
+    else if (k === "neg") return; // degrees are >= 0
+    else if (s4ActiveInput.value.length < 3) s4ActiveInput.value += k;
+  });
+
+  s4ActionBtn.addEventListener("click", handleS4Action);
+  s4RestartBtn.addEventListener("click", () => { s4Idx = 0; s4Results = []; renderS4Q(); });
+  renderS4Q();
+
+  /* =========================================================
+     SLIDE 10: STEP 5 CONCEPT LIVE VARIABLE SIMULATOR
+  ========================================================= */
+  const s5SimBtns = document.querySelectorAll("#s5SimBtns button");
+  const s5SimGrid = document.getElementById("s5SimGrid");
+
+  function renderS5Sim(x, y, btnIdx) {
+    s5SimBtns.forEach((b, k) => b.classList.toggle("active", k === btnIdx));
+    const v1 = 2 * x * x;
+    const v2 = 3 * x * y;
+    const v3 = -8;
+    s5SimGrid.innerHTML = `
+      <div class="sim-card">
+        <span class="tag">隨變數改變</span>
+        <div class="s-term math">2<i>x</i><sup>2</sup></div>
+        <div class="s-val">= ${v1}</div>
+        <span class="muted" style="font-size:16px;">x 一變就跟住變</span>
+      </div>
+      <div class="sim-card">
+        <span class="tag">隨變數改變</span>
+        <div class="s-term math">+3<i>xy</i></div>
+        <div class="s-val">= ${v2 >= 0 ? "+" + v2 : v2}</div>
+        <span class="muted" style="font-size:16px;">x, y 變就會變</span>
+      </div>
+      <div class="sim-card const">
+        <span class="tag teal">✓ Constant Term</span>
+        <div class="s-term math">−8</div>
+        <div class="s-val">= −8</div>
+        <span style="font-size:16px;color:var(--teal);font-weight:800;">永遠不變！</span>
+      </div>
+    `;
+  }
+  s5SimBtns.forEach((b, i) => b.addEventListener("click", () => renderS5Sim(Number(b.dataset.x), Number(b.dataset.y), i)));
+  renderS5Sim(1, 2, 0);
+
+  /* =========================================================
+     SLIDE 11: STEP 5 QUIZ DATA (10 CONSTANT TERM QUIZZES)
+  ========================================================= */
+  const s5Bank = [
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "3<i>x</i><sup>2</sup> + 5<i>x</i> + 6", ans: 6, logTitle: "Constant of 3x²+5x+6", why: "最後一項 +6 冇任何變數，所以係 6。" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "2<i>y</i><sup>2</sup> − 7<i>y</i> + 11", ans: 11, logTitle: "Constant of 2y²-7y+11", why: "+11 唔隨 <i>y</i> 改變，係 Constant term。" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "4<i>x</i><sup>3</sup> + 2<i>x</i> − 5", ans: -5, logTitle: "Constant of 4x³+2x-5", why: "記得連埋前面負號：<span class='math'>−5</span>！" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "−<i>x</i><sup>2</sup> + 6<i>x</i> − 9", ans: -9, logTitle: "Constant of -x²+6x-9", why: "純數字項係 <span class='math'>−9</span>（唔係 9！）。" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "8 − 3<i>x</i> + <i>x</i><sup>2</sup>", ans: 8, logTitle: "Constant of 8-3x+x²", why: "常數項擺咗喺最前！完全冇字母嗰項係 8。" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "5<i>a</i><sup>2</sup> − 12 + 4<i>a</i>", ans: -12, logTitle: "Constant of 5a²-12+4a", why: "常數項擺喺中間：<span class='math'>−12</span>。" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "3<i>x</i><sup>2</sup><i>y</i> + 2<i>xy</i> − 14", ans: -14, logTitle: "Constant of 3x²y+2xy-14", why: "多變量一樣道理，冇字母那一項係 −14。" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "4<i>x</i><sup>3</sup> − 7<i>x</i><sup>2</sup> + <i>x</i>", ans: 0, logTitle: "Constant of 4x³-7x²+x", why: "全部項都有字母 <i>x</i>，背後其實係 + 0，所以 Constant term = 0！" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "−2<i>a</i><sup>2</sup><i>b</i> + <i>ab</i> − 1", ans: -1, logTitle: "Constant of -2a²b+ab-1", why: "最後一項係 −1（冇任何字母）。" },
+    { askHtml: "Identify the <b>constant term</b> of:", exprHtml: "6<i>m</i><sup>2</sup><i>n</i> − 5<i>mn</i> + 3<i>n</i>", ans: 0, logTitle: "Constant of 6m²n-5mn+3n", why: "小心！3<i>n</i> 有字母 <i>n</i> 唔係常數項！全式無純數字項，所以係 0。" }
+  ];
+
+  const step5Quiz = createNumericQuiz({
+    prefix: "s5", stepTitle: "Step 5", bank: s5Bank,
+    dotsId: "s5Dots", progId: "s5ProgTag", scoreId: "s5ScoreTag", ptsId: "s5PtsTag",
+    askId: "s5AskLine", exprId: "s5Expr", inputId: "s5Input", feedbackId: "s5Feedback",
+    actionId: "s5ActionBtn", restartId: "s5RestartBtn", keypadId: "s5Keypad",
+    defaultPrompt: "找出完全不含變數的數字項（無純數字項請填 0，負數記得加 −）。"
+  });
+
+  function refreshAllRestoredBadges() {
+    updateS1Tags();
+    step2Quiz.updateHeader();
+    step3Quiz.updateHeader();
+    updateS4Header();
+    step5Quiz.updateHeader();
+  }
+
+  /* =========================================================
+     Keyboard shortcuts
+  ========================================================= */
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+      if (e.key === " " && (tag === "BUTTON" || tag === "INPUT")) return;
+      e.preventDefault(); goTo(index + 1);
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      e.preventDefault(); goTo(index - 1);
+    } else if (e.key === "Home") { e.preventDefault(); goTo(0); }
+    else if (e.key === "End") { e.preventDefault(); goTo(slides.length - 1); }
+    else if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFullscreen(); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>1 至 10 平方與立方｜F1 Ch.6</title>
+<style>
+  :root{
+    --paper:#f7f4ed;
+    --card:#ffffff;
+    --ink:#14213d;
+    --muted:#647084;
+    --line:#e6dfd2;
+    --blue:#2563eb;
+    --blue-soft:#eaf1ff;
+    --orange:#ea580c;
+    --orange-soft:#fff0e6;
+    --teal:#0f766e;
+    --teal-soft:#e6f5f2;
+    --violet:#7c3aed;
+    --violet-soft:#f1eafe;
+    --shadow:0 14px 34px rgba(20,33,61,.09);
+    --radius:22px;
+    --font:"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:var(--font);
+    background:#0b1220;
+    color:var(--ink);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;}
+  .progress-track{
+    position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.1);z-index:30;
+  }
+  #progressBar{height:100%;width:12.5%;background:linear-gradient(90deg,var(--blue),#38bdf8);transition:width .35s ease;}
+  .stage-wrap{
+    position:relative;flex:1 1 auto;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #stage{
+    position:relative;width:1280px;height:720px;flex:0 0 auto;
+    transform-origin:center center;border-radius:20px;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.45);
+    background:var(--paper);
+  }
+  .slide{
+    position:absolute;inset:0;padding:28px 44px 22px;
+    background:var(--paper);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translateX(18px);
+    transition:opacity .32s ease,transform .32s ease,visibility .32s;
+    display:flex;flex-direction:column;
+    font-size:16px;
+  }
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);}
+  .eyebrow{
+    font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--blue);line-height:1.3;
+  }
+  .slide-head{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;}
+  .slide-head h2{
+    margin:4px 0 0;font-size:31px;line-height:1.15;letter-spacing:-.025em;font-weight:850;
+  }
+  .slide-body{flex:1;min-height:0;margin-top:14px;display:flex;flex-direction:column;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .muted{color:var(--muted);}
+  .hidden{display:none !important;}
+  .tag{
+    display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
+    background:var(--blue-soft);color:var(--blue);font-size:15px;font-weight:800;letter-spacing:.02em;
+    white-space:nowrap;
+  }
+  .tag.orange{background:var(--orange-soft);color:var(--orange);}
+  .tag.teal{background:var(--teal-soft);color:var(--teal);}
+  .tag.violet{background:var(--violet-soft);color:var(--violet);}
+  .num{font-variant-numeric:tabular-nums;}
+
+  button.ui-btn{
+    appearance:none;font:inherit;font-weight:750;font-size:16px;
+    border-radius:11px;padding:8px 13px;min-height:38px;cursor:pointer;
+    border:1px solid var(--line);background:#fcfbf8;color:var(--ink);
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:background .15s,border-color .15s,transform .12s,color .15s;
+  }
+  button.ui-btn:hover{border-color:#b8c4d8;background:#f4f7fc;}
+  button.ui-btn:active{transform:translateY(1px);}
+  button.ui-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+  button.ui-btn.primary:hover{background:#1d4ed8;}
+  button.ui-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+
+  /* ---------- bottom controls ---------- */
+  .controls{
+    position:relative;flex:0 0 auto;z-index:30;
+    min-height:52px;padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;
+    background:rgba(7,12,22,.94);color:#dbe5f5;font-size:13px;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .ctrl-nav{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;}
+  .controls button{
+    appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+    color:#f8fafc;font:inherit;font-weight:700;min-height:36px;padding:0 14px;border-radius:10px;
+    cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:background .15s,border-color .15s,transform .15s,opacity .15s;
+  }
+  .controls button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);}
+  .controls button:active{transform:translateY(1px);}
+  .controls button:disabled{opacity:.38;cursor:default;}
+  .controls .page-label{min-width:54px;text-align:center;font-variant-numeric:tabular-nums;color:#aebbd0;font-weight:700;}
+  .controls .spacer{width:4px;}
+  .controls .key-hint{margin-left:4px;color:#8ea3c2;font-size:12px;}
+  .controls .hint-key{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:5px;font-size:11px;color:#aebbd0;margin:0 2px;}
+  @media (max-width: 1024px), (pointer: coarse){
+    .controls{padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px));}
+    .controls button{min-height:42px;padding:0 15px;font-size:14px;}
+    .controls .key-hint, .controls .spacer{display:none;}
+  }
+  @media (max-width: 680px){
+    .ctrl-nav{width:100%;justify-content:space-between;}
+    .ctrl-nav #prevBtn, .ctrl-nav #nextBtn{flex:1;max-width:140px;}
+  }
+
+  /* ---------- slide 1: title ---------- */
+  .title-slide{
+    background:
+      radial-gradient(900px 520px at 84% 28%,rgba(37,99,235,.28),transparent 62%),
+      radial-gradient(700px 500px at 12% 100%,rgba(15,118,110,.26),transparent 64%),
+      #0c1730;
+    color:#f8fafc;padding:48px 62px 42px;overflow:hidden;
+  }
+  .title-slide::before{
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.11) 1px,transparent 1.5px);
+    background-size:26px 26px;opacity:.55;pointer-events:none;
+  }
+  .title-top{position:relative;display:flex;align-items:center;gap:12px;font-size:16px;letter-spacing:.04em;color:#aebed8;}
+  .chapter-chip{
+    padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+    font-weight:800;color:#fff;letter-spacing:.04em;
+  }
+  .title-main{position:relative;margin-top:64px;max-width:700px;z-index:2;}
+  .title-slide .eyebrow{color:#7dd3fc;font-size:15px;}
+  .title-slide h1{margin:14px 0 0;font-size:54px;line-height:1.12;letter-spacing:-.035em;font-weight:850;}
+  .title-slide h1 span{color:#fdba74;position:relative;display:inline-block;}
+  .title-slide h1 span::after{
+    content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;border-radius:6px;
+    background:rgba(234,88,12,.32);z-index:-1;
+  }
+  .title-sub{margin:22px 0 0;font-size:20px;line-height:1.55;color:#cbd8ee;font-weight:500;}
+  .title-tags{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap;}
+  .title-tags span{
+    padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.07);font-size:16px;color:#dbe7f8;font-weight:650;
+  }
+  .title-foot{
+    position:absolute;left:62px;bottom:34px;font-size:16px;color:#8ea3c2;letter-spacing:.02em;
+  }
+  .title-foot span{margin:0 8px;opacity:.5;}
+  .title-art{position:absolute;right:44px;top:92px;width:440px;height:480px;z-index:1;}
+
+  /* ---------- slide 2: builder ---------- */
+  .s2-grid{display:grid;grid-template-columns:1.18fr .92fr;gap:20px;flex:1;min-height:0;}
+  .builder-card{padding:20px 22px;display:flex;flex-direction:column;gap:14px;}
+  .base-pills{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;}
+  .base-pill{
+    min-height:42px;border-radius:11px;border:1px solid var(--line);background:#fcfbf8;
+    font:inherit;font-weight:800;font-size:17px;color:var(--ink);cursor:pointer;
+    touch-action:manipulation;transition:all .15s;
+  }
+  .base-pill:hover{border-color:var(--blue);background:var(--blue-soft);}
+  .base-pill.active{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(37,99,235,.25);}
+  .viz-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0;}
+  .viz-box{
+    border:1px solid var(--line);border-radius:16px;background:#fcfbf8;padding:12px 14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  }
+  .viz-head{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:750;}
+  .viz-eq{font-size:26px;font-weight:850;letter-spacing:-.02em;margin:4px 0;}
+  .viz-eq.sq{color:var(--blue);}
+  .viz-eq.cb{color:var(--orange);}
+  .viz-canvas{width:100%;height:190px;display:block;}
+  .why-card{padding:20px 22px;display:flex;flex-direction:column;gap:12px;}
+  .why-item{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fcfbf8;}
+  .why-item h4{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px;}
+  .why-item p{margin:0;font-size:16px;color:var(--muted);line-height:1.45;}
+  .twin-banner{
+    margin-top:auto;padding:12px 15px;border-radius:14px;
+    background:linear-gradient(135deg,#fff0e6,#eaf1ff);border:1px solid #d9e2f5;
+    font-size:16px;line-height:1.45;
+  }
+
+  /* ---------- slide 3: flash wall ---------- */
+  .wall-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+  .wall-table-card{padding:14px 18px;flex:1;min-height:0;display:flex;flex-direction:column;}
+  .wall-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 18px;flex:1;align-content:center;}
+  .wall-row{
+    display:grid;grid-template-columns:56px 1fr 1fr;gap:12px;align-items:center;
+    padding:9px 14px;border-radius:14px;background:#fcfbf8;border:1px solid var(--line);
+  }
+  .wall-n{
+    width:44px;height:44px;border-radius:12px;background:var(--ink);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;
+  }
+  .wall-cell{
+    border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 14px;
+    cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;
+    font:inherit;touch-action:manipulation;min-height:44px;
+  }
+  .wall-cell .lbl{font-size:16px;color:var(--muted);font-weight:750;}
+  .wall-cell .ans{font-size:21px;font-weight:900;color:var(--blue);font-variant-numeric:tabular-nums;}
+  .wall-cell.cb .ans{color:var(--orange);}
+  .wall-cell.hidden-val .ans{
+    background:var(--blue-soft);color:transparent;border-radius:6px;min-width:52px;text-align:center;position:relative;
+  }
+  .wall-cell.cb.hidden-val .ans{background:var(--orange-soft);}
+  .wall-cell.hidden-val .ans::after{
+    content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--blue);font-size:15px;font-weight:900;
+  }
+  .wall-cell.cb.hidden-val .ans::after{color:var(--orange);}
+
+  /* ---------- slide 4 & 5: match games ---------- */
+  .match-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0;}
+  .match-col{padding:15px 18px;display:flex;flex-direction:column;gap:8px;min-height:0;}
+  .match-col h3{margin:0 0 2px;font-size:17px;display:flex;justify-content:space-between;align-items:center;}
+  .match-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;flex:1;}
+  .tile{
+    border:2px solid var(--line);background:#fcfbf8;border-radius:14px;padding:8px 10px;
+    font:inherit;font-size:26px;font-weight:900;color:var(--ink);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    min-height:58px;touch-action:manipulation;transition:all .15s;font-variant-numeric:tabular-nums;
+  }
+  .tile.compact{min-height:54px;font-size:24px;}
+  .tile:hover:not(:disabled){border-color:var(--blue);background:#f3f7ff;}
+  .tile.picked{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);transform:scale(1.02);}
+  .tile.matched{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);cursor:default;}
+  .tile.wrong{border-color:var(--orange);background:var(--orange-soft);color:var(--orange);}
+  .match-bar{
+    margin-top:12px;padding:11px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+
+  /* ---------- slide 6: speed sprint ---------- */
+  .sprint-layout{display:grid;grid-template-columns:1.12fr .88fr;gap:20px;flex:1;min-height:0;}
+  .sprint-card{padding:20px 24px;display:flex;flex-direction:column;justify-content:space-between;}
+  .sprint-stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .sprint-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:8px;}
+  .sp-dot{
+    height:26px;border-radius:7px;border:1px solid var(--line);background:#fcfbf8;
+    font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;color:var(--muted);
+  }
+  .sp-dot.sq{border-color:#bfdbfe;background:#f4f8ff;color:var(--blue);}
+  .sp-dot.cb{border-color:#fed7aa;background:#fff8f3;color:var(--orange);}
+  .sp-dot.cur{outline:2px solid var(--ink);outline-offset:1px;}
+  .sp-dot.ok{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .sp-dot.bad{background:var(--orange);border-color:var(--orange);color:#fff;}
+  .timer-track{height:9px;border-radius:999px;background:#ebe5da;overflow:hidden;margin:10px 0;}
+  .timer-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .25s linear;}
+  .timer-fill.warn{background:var(--orange);}
+  .prompt-stage{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#fcfbf8;border:1px solid var(--line);border-radius:18px;padding:16px;margin:4px 0 10px;
+  }
+  .q-big{font-size:54px;font-weight:900;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .q-input-display{
+    margin-top:10px;min-width:190px;min-height:54px;padding:6px 18px;border-radius:14px;
+    border:2px solid var(--blue);background:#fff;font-size:32px;font-weight:900;color:var(--blue);
+    display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;
+  }
+  .q-input-display.empty{color:#94a3b8;font-size:18px;font-weight:700;border-color:var(--line);}
+  .keypad-card{padding:20px 22px;display:flex;flex-direction:column;gap:12px;}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;}
+  .key-btn{
+    border:1px solid var(--line);background:#fcfbf8;border-radius:14px;
+    font:inherit;font-size:24px;font-weight:850;color:var(--ink);cursor:pointer;
+    min-height:58px;touch-action:manipulation;transition:background .12s,transform .1s;
+  }
+  .key-btn:hover{background:#eef4ff;border-color:#bfdbfe;}
+  .key-btn:active{transform:scale(.97);}
+  .key-btn.action{background:var(--blue);border-color:var(--blue);color:#fff;font-size:18px;}
+  .key-btn.clear{background:var(--orange-soft);border-color:#fdba74;color:var(--orange);font-size:17px;}
+
+  /* ---------- slide 7: reverse sprint ---------- */
+  .rv-eq-row{
+    display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 4px;
+    min-height:92px;
+  }
+  .rv-target{font-size:56px;font-weight:900;color:var(--ink);letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+  .rv-eq{font-size:44px;font-weight:800;color:var(--muted);}
+  .rv-power-wrap{display:inline-flex;align-items:flex-start;gap:6px;padding-top:10px;}
+  .rv-slot{
+    appearance:none;cursor:pointer;font-family:var(--font);font-weight:900;font-variant-numeric:tabular-nums;
+    display:inline-flex;align-items:center;justify-content:center;transition:all .15s;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  .rv-slot.base{
+    min-width:94px;height:66px;padding:0 16px;border-radius:15px;font-size:38px;
+    border:2.5px solid #cbd5e1;background:#fff;color:var(--blue);
+  }
+  .rv-slot.exp{
+    min-width:58px;height:46px;padding:0 12px;border-radius:12px;font-size:24px;
+    border:2.5px solid #cbd5e1;background:#fff;color:var(--orange);
+    transform:translateY(-20px);
+  }
+  .rv-slot.empty{color:#94a3b8;font-size:16px;font-weight:750;}
+  .rv-slot.exp.empty{font-size:16px;}
+  .rv-slot.base.active{border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 4px rgba(37,99,235,.15);}
+  .rv-slot.exp.active{border-color:var(--orange);background:var(--orange-soft);box-shadow:0 0 0 4px rgba(234,88,12,.15);}
+  .rv-focus-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .rv-tab{
+    border:1.5px solid var(--line);background:#fcfbf8;border-radius:11px;padding:9px 10px;
+    font:inherit;font-size:16px;font-weight:800;color:var(--muted);cursor:pointer;touch-action:manipulation;
+  }
+  .rv-tab.active.base{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);}
+  .rv-tab.active.exp{border-color:var(--orange);background:var(--orange-soft);color:var(--orange);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress-track"><div id="progressBar"></div></div>
+  <div class="stage-wrap">
+    <div id="stage">
+
+      <!-- ============ 1. TITLE SLIDE ============ -->
+      <section class="slide title-slide active" aria-label="封面">
+        <div class="title-top">
+          <span class="chapter-chip">F1 · Chapter 6</span>
+          <span>Manipulations of Polynomials · Section 6.1 指數基礎</span>
+        </div>
+        <div class="title-main">
+          <div class="eyebrow">Mental Math &amp; Index Laws</div>
+          <h1>1 至 10 <span>平方與立方</span> 速記與實戰</h1>
+          <p class="title-sub">從正方形面積與正方體體積出發，透過總表遮罩抽背、兩關大量立方配對，以及「正向＋反轉」雙 10 題閃電衝刺，徹底掌握 1²–10² 與 1³–10³。</p>
+          <div class="title-tags">
+            <span>① 面積與體積直覺</span>
+            <span>② 1–10 總表抽背牆</span>
+            <span>③ 18 組立方重點配對</span>
+            <span>④ 正向 &amp; 反轉雙 10 題衝刺</span>
+          </div>
+        </div>
+        <svg class="title-art" viewBox="0 0 420 460" aria-hidden="true">
+          <defs>
+            <linearGradient id="sqGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.38"/>
+              <stop offset="100%" stop-color="#2563eb" stop-opacity="0.14"/>
+            </linearGradient>
+          </defs>
+          <g transform="translate(36, 28)">
+            <rect x="0" y="0" width="160" height="160" rx="14" fill="url(#sqGrad)" stroke="#60a5fa" stroke-width="2.5"/>
+            <g stroke="rgba(147,197,253,0.45)" stroke-width="1.5">
+              <line x1="40" y1="0" x2="40" y2="160"/><line x1="80" y1="0" x2="80" y2="160"/><line x1="120" y1="0" x2="120" y2="160"/>
+              <line x1="0" y1="40" x2="160" y2="40"/><line x1="0" y1="80" x2="160" y2="80"/><line x1="0" y1="120" x2="160" y2="120"/>
+            </g>
+            <text x="80" y="192" text-anchor="middle" fill="#93c5fd" font-size="22" font-weight="800">4² = 16</text>
+          </g>
+          <g transform="translate(220, 175)">
+            <polygon points="85,0 165,42 85,84 5,42" fill="#fdba74" fill-opacity="0.34" stroke="#fb923c" stroke-width="2.2"/>
+            <polygon points="5,42 85,84 85,176 5,134" fill="#ea580c" fill-opacity="0.28" stroke="#fb923c" stroke-width="2.2"/>
+            <polygon points="165,42 85,84 85,176 165,134" fill="#fb923c" fill-opacity="0.18" stroke="#fb923c" stroke-width="2.2"/>
+            <g stroke="rgba(253,186,116,0.45)" stroke-width="1.3">
+              <line x1="31.7" y1="28" x2="111.7" y2="70"/><line x1="58.3" y1="14" x2="138.3" y2="56"/>
+              <line x1="58.3" y1="70" x2="138.3" y2="28"/><line x1="31.7" y1="56" x2="111.7" y2="14"/>
+              <line x1="31.7" y1="56" x2="31.7" y2="148"/><line x1="58.3" y1="70" x2="58.3" y2="162"/>
+              <line x1="5" y1="72.7" x2="85" y2="114.7"/><line x1="5" y1="103.3" x2="85" y2="145.3"/>
+              <line x1="111.7" y1="70" x2="111.7" y2="162"/><line x1="138.3" y1="56" x2="138.3" y2="148"/>
+              <line x1="85" y1="114.7" x2="165" y2="72.7"/><line x1="85" y1="145.3" x2="165" y2="103.3"/>
+            </g>
+            <text x="85" y="212" text-anchor="middle" fill="#fdba74" font-size="22" font-weight="800">3³ = 27</text>
+          </g>
+          <g transform="translate(36, 300)">
+            <rect width="168" height="86" rx="16" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)"/>
+            <text x="18" y="34" fill="#7dd3fc" font-size="16" font-weight="800">雙重身分提示</text>
+            <text x="18" y="64" fill="#ffffff" font-size="22" font-weight="900">64 = 8² = 4³</text>
+          </g>
+        </svg>
+        <div class="title-foot">
+          F1 Mathematics · Ch.6 Manipulations of Polynomials<span>|</span>請先按下方「學生登入」記錄學習分數（滿分 100 分）
+        </div>
+      </section>
+
+      <!-- ============ 2. BUILDER & CH.6 CONNECTION ============ -->
+      <section class="slide" aria-label="幾何直覺與Ch6連結">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">01 · Visual Intuition · 指數的幾何意義</div>
+            <h2>把「背數字」變成看圖：正方形面積 vs 正方體體積</h2>
+          </div>
+          <span class="tag">互動探索 +5 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="s2-grid">
+            <div class="card builder-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:17px;">點選底數 <span class="num" style="color:var(--blue)">n = <span id="s2BaseLabel">4</span></span>，觀察 n² 與 n³ 的幾何增長：</strong>
+                <span class="tag teal" id="s2ExploreStatus">點選任意數字試試</span>
+              </div>
+              <div class="base-pills" id="s2BasePills"></div>
+              <div class="viz-pair">
+                <div class="viz-box">
+                  <div class="viz-head"><span>平方（Square · 二維面積）</span><span class="tag">n × n</span></div>
+                  <div class="viz-eq sq num" id="s2SqEq">4² = 16</div>
+                  <svg id="s2SqSvg" class="viz-canvas" viewBox="0 0 240 190"></svg>
+                </div>
+                <div class="viz-box">
+                  <div class="viz-head"><span>立方（Cube · 三維體積）</span><span class="tag orange">n × n × n</span></div>
+                  <div class="viz-eq cb num" id="s2CbEq">4³ = 64</div>
+                  <svg id="s2CbSvg" class="viz-canvas" viewBox="0 0 240 190"></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <strong style="font-size:17px;">點解 F1 Ch.6.1 要熟記 1–10 的平方與立方？</strong>
+              <div class="why-item">
+                <h4><span class="tag">1</span> 分清「加」同「乘」（Ch.6.1 Q78）</h4>
+                <p><b>n + n + n = 3n</b>（係數變大），但 <b>n × n × n = n³</b>（指數變大）！立方增長比乘法快得多。</p>
+              </div>
+              <div class="why-item">
+                <h4><span class="tag orange">2</span> 負數底數的奇偶次方</h4>
+                <p>見到 <b>(-4)³</b> 要即時反應：負數奇數次方係負，4³ = 64 → <b>-64</b>；見到 <b>(-4)²</b> 則係 <b>+16</b>。</p>
+              </div>
+              <div class="why-item">
+                <h4><span class="tag violet">3</span> 統一底數化簡指數（Ch.6.1 Q57–64, Q81–84）</h4>
+                <p>題目出現 <b>125 × 5ⁿ</b> 或 <b>27 × 3ⁿ</b>，認出 <b>125 = 5³</b>、<b>27 = 3³</b>，直接用指數律轉為 5ⁿ⁺³、3ⁿ⁺³。</p>
+              </div>
+              <div class="twin-banner">
+                <b>重要「雙重身分」數字：</b><br>
+                • <b class="num">1 = 1² = 1³</b> &nbsp;&nbsp;• <b class="num" style="color:var(--orange)">64 = 8² = 4³ = 2⁶</b> &nbsp;&nbsp;• <b class="num" style="color:var(--violet)">729 = 9³ = 27² = 3⁶</b>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. FLASH REFERENCE WALL ============ -->
+      <section class="slide" aria-label="速查對照牆">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">02 · Active Recall Wall · 抽背對照牆</div>
+            <h2>1–10 平方與立方總表：隨堂遮罩抽背</h2>
+          </div>
+          <span class="tag teal">互動探索 +5 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="wall-tools">
+            <button class="ui-btn active" type="button" data-wall="show">全部顯示</button>
+            <button class="ui-btn" type="button" data-wall="hide-sq">只遮住 n²</button>
+            <button class="ui-btn" type="button" data-wall="hide-cb">只遮住 n³</button>
+            <button class="ui-btn" type="button" data-wall="hide-hard">專背大立方 (6³–9³)</button>
+            <button class="ui-btn" type="button" data-wall="hide-random">🎲 隨機遮一半</button>
+            <span class="muted" style="font-size:16px;margin-left:auto;">點按任何「?」格子即可單獨翻開檢查</span>
+          </div>
+          <div class="card wall-table-card">
+            <div class="wall-grid" id="wallGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. MATCHING GAME 1 (10 PAIRS) ============ -->
+      <section class="slide" aria-label="配對關卡一">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">03 · Matching Challenge 1 · 配對關卡（一）</div>
+            <h2>極速配對（10 組）：2 小平方熱身 ＋ 8 個核心立方（2³–9³）</h2>
+          </div>
+          <span class="tag violet">記分關卡 15 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="match-wrap">
+            <div class="card match-col">
+              <h3><span>左欄：指數表達式</span><span class="tag">Step 1 · 先點左側</span></h3>
+              <div class="match-grid" id="m1Left"></div>
+            </div>
+            <div class="card match-col">
+              <h3><span>右欄：對應數值</span><span class="tag orange">Step 2 · 再點右側配對</span></h3>
+              <div class="match-grid" id="m1Right"></div>
+            </div>
+          </div>
+          <div class="match-bar">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+              <strong id="m1Status">已完成 0 / 10 組（失誤 0 次）</strong>
+              <span class="muted" style="font-size:16px;">全部 10 組配對成功即獲 15 分！</span>
+            </div>
+            <button class="ui-btn" id="m1ResetBtn" type="button">↻ 重新洗牌</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5. MATCHING GAME 2 (8 PAIRS) ============ -->
+      <section class="slide" aria-label="配對關卡二">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">04 · Matching Challenge 2 · 配對關卡（二）</div>
+            <h2>進階配對（8 組）：10³ 與負數底數立方 (-2)³ 至 (-7)³</h2>
+          </div>
+          <span class="tag orange">記分關卡 15 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="match-wrap">
+            <div class="card match-col">
+              <h3><span>左欄：正負底數指數式</span><span class="tag">Step 1 · 先點左側</span></h3>
+              <div class="match-grid" id="m2Left"></div>
+            </div>
+            <div class="card match-col">
+              <h3><span>右欄：對應正負數值</span><span class="tag orange">Step 2 · 留意正負號！</span></h3>
+              <div class="match-grid" id="m2Right"></div>
+            </div>
+          </div>
+          <div class="match-bar">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+              <strong id="m2Status">已完成 0 / 8 組（失誤 0 次）</strong>
+              <span class="muted" style="font-size:16px;">比較 (-3)² 與 (-3)³ 的正負分別，全部配對即獲 15 分！</span>
+            </div>
+            <button class="ui-btn" id="m2ResetBtn" type="button">↻ 重新洗牌</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 6. 10-QUESTION SPEED SPRINT (3 SQ + 7 CB) ============ -->
+      <section class="slide" aria-label="極速衝刺挑戰">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">05 · 3 + 7 Speed Sprint · 正向衝刺</div>
+            <h2>10 題衝刺：前 3 題平方熱身 → 後 7 題立方主力</h2>
+          </div>
+          <span class="tag orange">記分關卡 30 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="sprint-layout">
+            <div class="card sprint-card">
+              <div>
+                <div class="sprint-stats">
+                  <span class="tag" id="spPhaseTag">準備就緒</span>
+                  <span class="tag" id="spProgTag">未開始</span>
+                  <span class="tag teal" id="spScoreTag">答對 0 / 10</span>
+                  <span class="tag orange" id="spTimeTag">剩餘 60s</span>
+                  <div style="margin-left:auto;">
+                    <button class="ui-btn primary" id="spStartBtn" type="button">▶ 開始 10 題衝刺</button>
+                  </div>
+                </div>
+                <div class="sprint-dots" id="spDots"></div>
+                <div class="timer-track"><div class="timer-fill" id="spTimerBar"></div></div>
+              </div>
+              <div class="prompt-stage">
+                <div class="muted" style="font-size:16px;font-weight:750;" id="spModeNote">第 1–3 題為平方熱身，第 4–10 題集中考立方數</div>
+                <div class="q-big" id="spQuestion">?</div>
+                <div class="q-input-display empty" id="spInputBox">按上方「開始」</div>
+                <div style="margin-top:8px;font-size:16px;font-weight:800;min-height:22px;" id="spFeedback"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;color:var(--muted);">
+                <span>每答對 1 題得 3 分（最高 30 分），可重複挑戰刷新最高分</span>
+                <span id="spLastSummary"></span>
+              </div>
+            </div>
+
+            <div class="card keypad-card">
+              <strong style="font-size:17px;">極速輸入鍵盤（觸控點按或電腦打字）</strong>
+              <div class="keypad" id="spKeypad">
+                <button class="key-btn" type="button" data-k="1">1</button>
+                <button class="key-btn" type="button" data-k="2">2</button>
+                <button class="key-btn" type="button" data-k="3">3</button>
+                <button class="key-btn" type="button" data-k="4">4</button>
+                <button class="key-btn" type="button" data-k="5">5</button>
+                <button class="key-btn" type="button" data-k="6">6</button>
+                <button class="key-btn" type="button" data-k="7">7</button>
+                <button class="key-btn" type="button" data-k="8">8</button>
+                <button class="key-btn" type="button" data-k="9">9</button>
+                <button class="key-btn clear" type="button" data-k="del">⌫ 退格</button>
+                <button class="key-btn" type="button" data-k="0">0</button>
+                <button class="key-btn action" type="button" data-k="enter">確認 ↵</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 7. REVERSE 10-QUESTION SPRINT (BASE & EXPONENT) ============ -->
+      <section class="slide" aria-label="反轉 10 題衝刺">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">06 · Reverse 10-Question Sprint · 反轉衝刺</div>
+            <h2>反轉 10 題衝刺：由數值寫出「底數」與「次方」</h2>
+          </div>
+          <span class="tag violet">記分關卡 30 分</span>
+        </div>
+        <div class="slide-body">
+          <div class="sprint-layout">
+            <div class="card sprint-card">
+              <div>
+                <div class="sprint-stats">
+                  <span class="tag" id="rvPhaseTag">準備就緒</span>
+                  <span class="tag" id="rvProgTag">未開始</span>
+                  <span class="tag teal" id="rvScoreTag">答對 0 / 10</span>
+                  <span class="tag orange" id="rvTimeTag">剩餘 75s</span>
+                  <div style="margin-left:auto;">
+                    <button class="ui-btn primary" id="rvStartBtn" type="button">▶ 開始反轉衝刺</button>
+                  </div>
+                </div>
+                <div class="sprint-dots" id="rvDots"></div>
+                <div class="timer-track"><div class="timer-fill" id="rvTimerBar"></div></div>
+              </div>
+              <div class="prompt-stage">
+                <div class="muted" style="font-size:16px;font-weight:750;" id="rvModeNote">看到數字後，分別填入「底數」及「次方」（第 1–3 題平方熱身，第 4–10 題立方挑戰）</div>
+                <div class="rv-eq-row">
+                  <span class="rv-target" id="rvTarget">?</span>
+                  <span class="rv-eq">=</span>
+                  <span class="rv-power-wrap">
+                    <button type="button" class="rv-slot base active empty" id="rvBaseSlot">底數</button>
+                    <button type="button" class="rv-slot exp empty" id="rvExpSlot">次方</button>
+                  </span>
+                </div>
+                <div style="margin-top:8px;font-size:16px;font-weight:800;min-height:22px;" id="rvFeedback"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;color:var(--muted);">
+                <span>每答對 1 題得 3 分（最高 30 分），填完底數按「確認 ↵」自動跳入次方格</span>
+                <span id="rvLastSummary"></span>
+              </div>
+            </div>
+
+            <div class="card keypad-card">
+              <div class="rv-focus-tabs">
+                <button class="rv-tab active base" id="rvTabBase" type="button">① 輸入底數（大格）</button>
+                <button class="rv-tab exp" id="rvTabExp" type="button">② 輸入次方（右上角）</button>
+              </div>
+              <div class="keypad" id="rvKeypad">
+                <button class="key-btn" type="button" data-k="1">1</button>
+                <button class="key-btn" type="button" data-k="2">2</button>
+                <button class="key-btn" type="button" data-k="3">3</button>
+                <button class="key-btn" type="button" data-k="4">4</button>
+                <button class="key-btn" type="button" data-k="5">5</button>
+                <button class="key-btn" type="button" data-k="6">6</button>
+                <button class="key-btn" type="button" data-k="7">7</button>
+                <button class="key-btn" type="button" data-k="8">8</button>
+                <button class="key-btn" type="button" data-k="9">9</button>
+                <button class="key-btn clear" type="button" data-k="del">⌫ 退格</button>
+                <button class="key-btn" type="button" data-k="0">0</button>
+                <button class="key-btn action" type="button" data-k="enter">確認 ↵</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="controls" aria-label="投影片控制">
+    <div class="ctrl-nav">
+      <button id="prevBtn" type="button" aria-label="上一頁">← 上一頁</button>
+      <span class="page-label" id="pageLabel">1 / 7</span>
+      <button id="nextBtn" type="button" aria-label="下一頁">下一頁 →</button>
+      <button id="fullBtn" type="button" aria-label="全屏">⛶</button>
+    </div>
+    <span class="spacer"></span>
+    <span class="key-hint">快捷鍵 <span class="hint-key">←</span><span class="hint-key">→</span></span>
+  </nav>
+</div>
+
+<script src="/js/classroom.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     Classroom SDK (2x5 explore = 10 + 15 match1 + 15 match2 + 30 sprint + 30 reverse = 100 pts)
+  ========================================================= */
+  const LESSON_ID = "f1-ch6-squares-cubes";
+  const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
+    lessonId: LESSON_ID,
+    maxScore: 100,
+    totalItems: 6,
+    promptOnLoad: false,
+    onRestore(items) {
+      for (const item of items) {
+        if (item.item_id === "quiz-s4-match1" && Number(item.is_correct) === 1) {
+          const st = document.getElementById("m1Status");
+          if (st) st.textContent = "已完成 10 / 10 組（已記錄 15 分）";
+        }
+        if (item.item_id === "quiz-s5-match2" && Number(item.is_correct) === 1) {
+          const st = document.getElementById("m2Status");
+          if (st) st.textContent = "已完成 8 / 8 組（已記錄 15 分）";
+        }
+        if (item.item_id === "quiz-s6-sprint") {
+          const sum = document.getElementById("spLastSummary");
+          if (sum) sum.textContent = `最佳紀錄：+${Number(item.points_awarded || 0)} 分`;
+        }
+        if (item.item_id === "quiz-s7-reverse") {
+          const sum = document.getElementById("rvLastSummary");
+          if (sum) sum.textContent = `最佳紀錄：+${Number(item.points_awarded || 0)} 分`;
+        }
+      }
+    }
+  }) : null;
+
+  function sendExplore(itemId, itemTitle, responseValue) {
+    if (!classroom) return;
+    classroom.submit({
+      itemId,
+      itemTitle,
+      itemType: "explore",
+      responseValue,
+      isCorrect: null,
+      pointsAwarded: 5,
+      maxPoints: 5,
+      promptIfMissing: true
+    });
+  }
+
+  /* =========================================================
+     Slide shell + fitStage + touch swipe
+  ========================================================= */
+  const stage = document.getElementById("stage");
+  const stageWrap = document.querySelector(".stage-wrap");
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const pageLabel = document.getElementById("pageLabel");
+  const progressBar = document.getElementById("progressBar");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const fullBtn = document.getElementById("fullBtn");
+  let index = 0;
+
+  function fitStage(){
+    const w = stageWrap.clientWidth, h = stageWrap.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.min(w / 1280, h / 720) * 0.985;
+    stage.style.transform = "scale(" + scale + ")";
+  }
+
+  function goTo(n){
+    index = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle("active", i === index));
+    pageLabel.textContent = (index + 1) + " / " + slides.length;
+    progressBar.style.width = ((index + 1) / slides.length * 100) + "%";
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === slides.length - 1;
+  }
+
+  prevBtn.addEventListener("click", () => goTo(index - 1));
+  nextBtn.addEventListener("click", () => goTo(index + 1));
+  if (fullBtn) {
+    if (!document.documentElement.requestFullscreen) fullBtn.style.display = "none";
+    else fullBtn.addEventListener("click", toggleFullscreen);
+  }
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if(document.exitFullscreen){
+      document.exitFullscreen();
+    }
+  }
+
+  let touchStartX = 0, touchStartY = 0, touchIgnore = false;
+  stageWrap.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { touchIgnore = true; return; }
+    const t = e.target;
+    touchIgnore = Boolean(t && t.closest("input, select, textarea, button, .wall-cell, .tile, .qa-opt, .key-btn"));
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stageWrap.addEventListener("touchend", (e) => {
+    if (touchIgnore || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      goTo(dx < 0 ? index + 1 : index - 1);
+    }
+  }, { passive: true });
+
+  if (window.ResizeObserver) new ResizeObserver(fitStage).observe(stageWrap);
+  window.addEventListener("resize", fitStage);
+  fitStage();
+  goTo(0);
+
+  /* =========================================================
+     Slide 2: Square & Cube visual builder (n = 1..10)
+  ========================================================= */
+  const s2PillsEl = document.getElementById("s2BasePills");
+  const s2BaseLabel = document.getElementById("s2BaseLabel");
+  const s2SqEq = document.getElementById("s2SqEq");
+  const s2CbEq = document.getElementById("s2CbEq");
+  const s2SqSvg = document.getElementById("s2SqSvg");
+  const s2CbSvg = document.getElementById("s2CbSvg");
+  const s2Status = document.getElementById("s2ExploreStatus");
+  const s2ExploredSet = new Set();
+
+  function drawSquareSvg(n) {
+    const size = Math.min(156, 44 + n * 11.2);
+    const ox = (240 - size) / 2, oy = (190 - size) / 2;
+    const step = size / n;
+    let lines = "";
+    for (let i = 1; i < n; i++) {
+      const p = (ox + i * step).toFixed(1);
+      const q = (oy + i * step).toFixed(1);
+      lines += `<line x1="${p}" y1="${oy}" x2="${p}" y2="${oy+size}" stroke="#93c5fd" stroke-width="1.2"/>`;
+      lines += `<line x1="${ox}" y1="${q}" x2="${ox+size}" y2="${q}" stroke="#93c5fd" stroke-width="1.2"/>`;
+    }
+    s2SqSvg.innerHTML = `
+      <rect x="${ox}" y="${oy}" width="${size}" height="${size}" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2.4"/>
+      ${lines}
+      <text x="120" y="${oy + size + 18}" text-anchor="middle" fill="#1e3a8a" font-size="16" font-weight="800">${n} 格 × ${n} 格 = ${n*n} 格</text>
+    `;
+  }
+
+  function drawCubeSvg(n) {
+    const u = Math.min(13.5, 90 / (n + 1.5));
+    const dx = u * 0.86, dy = u * 0.48;
+    const totalH = n * dy * 2 + n * u;
+    const cx = 120;
+    const topY = (176 - totalH) / 2 + 4;
+    const pTop = [cx, topY];
+    const pRight = [cx + n * dx, topY + n * dy];
+    const pMid = [cx, topY + 2 * n * dy];
+    const pLeft = [cx - n * dx, topY + n * dy];
+    const pBot = [cx, topY + 2 * n * dy + n * u];
+    const pBotR = [cx + n * dx, topY + n * dy + n * u];
+    const pBotL = [cx - n * dx, topY + n * dy + n * u];
+
+    let grid = "";
+    for (let i = 1; i < n; i++) {
+      const t1x = pTop[0] + i * dx, t1y = pTop[1] + i * dy;
+      grid += `<line x1="${t1x}" y1="${t1y}" x2="${t1x - n*dx}" y2="${t1y + n*dy}" stroke="rgba(234,88,12,0.42)" stroke-width="1"/>`;
+      grid += `<line x1="${pTop[0] - i*dx}" y1="${pTop[1] + i*dy}" x2="${pRight[0] - i*dx}" y2="${pRight[1] + i*dy}" stroke="rgba(234,88,12,0.42)" stroke-width="1"/>`;
+      grid += `<line x1="${pLeft[0] + i*dx}" y1="${pLeft[1] + i*dy}" x2="${pBotL[0] + i*dx}" y2="${pBotL[1] + i*dy}" stroke="rgba(234,88,12,0.42)" stroke-width="1"/>`;
+      grid += `<line x1="${pMid[0] + i*dx}" y1="${pMid[1] - i*dy}" x2="${pBot[0] + i*dx}" y2="${pBot[1] - i*dy}" stroke="rgba(234,88,12,0.42)" stroke-width="1"/>`;
+      const hy = i * u;
+      grid += `<line x1="${pLeft[0]}" y1="${pLeft[1]+hy}" x2="${pMid[0]}" y2="${pMid[1]+hy}" stroke="rgba(234,88,12,0.42)" stroke-width="1"/>`;
+      grid += `<line x1="${pMid[0]}" y1="${pMid[1]+hy}" x2="${pRight[0]}" y2="${pRight[1]+hy}" stroke="rgba(234,88,12,0.42)" stroke-width="1"/>`;
+    }
+    s2CbSvg.innerHTML = `
+      <polygon points="${pTop} ${pRight} ${pMid} ${pLeft}" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+      <polygon points="${pLeft} ${pMid} ${pBot} ${pBotL}" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+      <polygon points="${pMid} ${pRight} ${pBotR} ${pBot}" fill="#fdba74" stroke="#ea580c" stroke-width="2"/>
+      ${grid}
+      <text x="120" y="185" text-anchor="middle" fill="#9a3412" font-size="16" font-weight="800">${n}×${n}×${n} = ${n*n*n} 個小正方體</text>
+    `;
+  }
+
+  function selectS2Base(n, userTriggered) {
+    s2BaseLabel.textContent = n;
+    s2SqEq.textContent = `${n}² = ${n*n}`;
+    s2CbEq.textContent = `${n}³ = ${n*n*n}`;
+    drawSquareSvg(n);
+    drawCubeSvg(n);
+    s2PillsEl.querySelectorAll(".base-pill").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.n) === n);
+    });
+    if (userTriggered) {
+      s2ExploredSet.add(n);
+      s2Status.textContent = `已觀察 ${s2ExploredSet.size} 個底數`;
+      sendExplore("explore-s2-builder", "第 2 頁：平方與立方幾何探索", `檢視底數 n=${n} (${n*n}, ${n*n*n})`);
+    }
+  }
+
+  for (let n = 1; n <= 10; n++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "base-pill";
+    btn.dataset.n = n;
+    btn.textContent = n;
+    btn.addEventListener("click", () => selectS2Base(n, true));
+    s2PillsEl.appendChild(btn);
+  }
+  selectS2Base(4, false);
+
+  /* =========================================================
+     Slide 3: Reference Wall + Active Recall Masks
+  ========================================================= */
+  const wallGrid = document.getElementById("wallGrid");
+  for (let n = 1; n <= 10; n++) {
+    const row = document.createElement("div");
+    row.className = "wall-row";
+    row.innerHTML = `
+      <div class="wall-n">${n}</div>
+      <button type="button" class="wall-cell sq" data-n="${n}" data-kind="sq"><span class="lbl">${n}²</span><span class="ans">${n*n}</span></button>
+      <button type="button" class="wall-cell cb" data-n="${n}" data-kind="cb"><span class="lbl">${n}³</span><span class="ans">${n*n*n}</span></button>
+    `;
+    row.querySelectorAll(".wall-cell").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        if (cell.classList.contains("hidden-val")) cell.classList.remove("hidden-val");
+        sendExplore("explore-s3-wall", "第 3 頁：總表遮罩抽背", `翻看 ${cell.dataset.n}${cell.dataset.kind === "sq" ? "²" : "³"}`);
+      });
+    });
+    wallGrid.appendChild(row);
+  }
+
+  document.querySelectorAll("[data-wall]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.wall;
+      document.querySelectorAll("[data-wall]").forEach((b) => b.classList.toggle("active", b === btn));
+      wallGrid.querySelectorAll(".wall-cell").forEach((cell) => {
+        const n = Number(cell.dataset.n);
+        const kind = cell.dataset.kind;
+        let hide = false;
+        if (mode === "hide-sq") hide = kind === "sq";
+        else if (mode === "hide-cb") hide = kind === "cb";
+        else if (mode === "hide-hard") hide = kind === "cb" && n >= 6 && n <= 9;
+        else if (mode === "hide-random") hide = Math.random() < 0.52;
+        cell.classList.toggle("hidden-val", hide);
+      });
+      sendExplore("explore-s3-wall", "第 3 頁：總表遮罩抽背", `切換抽背模式：${mode}`);
+    });
+  });
+
+  /* =========================================================
+     Slides 4 & 5: Reusable Matching Game Builder
+  ========================================================= */
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function initMatchBoard({ leftId, rightId, statusId, resetId, pairs, itemId, itemTitle, points, compact }) {
+    const leftEl = document.getElementById(leftId);
+    const rightEl = document.getElementById(rightId);
+    const statusEl = document.getElementById(statusId);
+    let leftSel = null;
+    let errors = 0;
+    let doneCount = 0;
+    const total = pairs.length;
+
+    function render() {
+      leftEl.innerHTML = "";
+      rightEl.innerHTML = "";
+      leftSel = null;
+      errors = 0;
+      doneCount = 0;
+      statusEl.textContent = `已完成 0 / ${total} 組（失誤 0 次）`;
+
+      shuffle(pairs).forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile" + (compact ? " compact" : "");
+        btn.dataset.id = p.id;
+        btn.textContent = p.expr;
+        btn.addEventListener("click", () => {
+          if (btn.classList.contains("matched")) return;
+          leftEl.querySelectorAll(".tile").forEach((t) => t.classList.remove("picked", "wrong"));
+          btn.classList.add("picked");
+          leftSel = btn;
+        });
+        leftEl.appendChild(btn);
+      });
+
+      shuffle(pairs).forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile" + (compact ? " compact" : "");
+        btn.dataset.id = p.id;
+        btn.textContent = p.val;
+        btn.addEventListener("click", () => {
+          if (btn.classList.contains("matched") || !leftSel) return;
+          if (leftSel.dataset.id === btn.dataset.id) {
+            leftSel.classList.remove("picked");
+            leftSel.classList.add("matched");
+            leftSel.disabled = true;
+            btn.classList.add("matched");
+            btn.disabled = true;
+            leftSel = null;
+            doneCount += 1;
+            statusEl.textContent = `已完成 ${doneCount} / ${total} 組（失誤 ${errors} 次）`;
+            if (doneCount === total && classroom) {
+              classroom.submit({
+                itemId,
+                itemTitle,
+                itemType: "quiz",
+                responseValue: `${total}/${total} 配對成功（失誤 ${errors} 次）`,
+                isCorrect: true,
+                pointsAwarded: points,
+                maxPoints: points,
+                promptIfMissing: true
+              });
+            }
+          } else {
+            errors += 1;
+            btn.classList.add("wrong");
+            leftSel.classList.add("wrong");
+            statusEl.textContent = `已完成 ${doneCount} / ${total} 組（失誤 ${errors} 次）— 再試一次`;
+            setTimeout(() => {
+              btn.classList.remove("wrong");
+              if (leftSel) leftSel.classList.remove("wrong");
+            }, 420);
+          }
+        });
+        rightEl.appendChild(btn);
+      });
+    }
+
+    render();
+    document.getElementById(resetId).addEventListener("click", render);
+  }
+
+  // Match 1: 10 pairs = 2 small squares + all 8 cubes (2^3 - 9^3)
+  initMatchBoard({
+    leftId: "m1Left",
+    rightId: "m1Right",
+    statusId: "m1Status",
+    resetId: "m1ResetBtn",
+    itemId: "quiz-s4-match1",
+    itemTitle: "第 4 頁：配對關卡一（10 組平方＋立方）",
+    points: 15,
+    compact: true,
+    pairs: [
+      { id: "4sq", expr: "4²", hint: "平方熱身", val: "16" },
+      { id: "7sq", expr: "7²", hint: "平方熱身", val: "49" },
+      { id: "2cb", expr: "2³", hint: "立方", val: "8" },
+      { id: "3cb", expr: "3³", hint: "立方", val: "27" },
+      { id: "4cb", expr: "4³", hint: "立方", val: "64" },
+      { id: "5cb", expr: "5³", hint: "立方", val: "125" },
+      { id: "6cb", expr: "6³", hint: "立方", val: "216" },
+      { id: "7cb", expr: "7³", hint: "立方", val: "343" },
+      { id: "8cb", expr: "8³", hint: "立方", val: "512" },
+      { id: "9cb", expr: "9³", hint: "立方", val: "729" }
+    ]
+  });
+
+  // Match 2: 8 pairs = 10^3 + negative cubes (-2)^3..-(-7)^3 + (-3)^2
+  initMatchBoard({
+    leftId: "m2Left",
+    rightId: "m2Right",
+    statusId: "m2Status",
+    resetId: "m2ResetBtn",
+    itemId: "quiz-s5-match2",
+    itemTitle: "第 5 頁：配對關卡二（10³ 與負數立方）",
+    points: 15,
+    compact: false,
+    pairs: [
+      { id: "10cb", expr: "10³", hint: "正立方", val: "1000" },
+      { id: "n3sq", expr: "(-3)²", hint: "負數偶次方", val: "+9" },
+      { id: "n2cb", expr: "(-2)³", hint: "負數奇次方", val: "-8" },
+      { id: "n3cb", expr: "(-3)³", hint: "負數奇次方", val: "-27" },
+      { id: "n4cb", expr: "(-4)³", hint: "負數奇次方", val: "-64" },
+      { id: "n5cb", expr: "(-5)³", hint: "負數奇次方", val: "-125" },
+      { id: "n6cb", expr: "(-6)³", hint: "負數奇次方", val: "-216" },
+      { id: "n7cb", expr: "(-7)³", hint: "負數奇次方", val: "-343" }
+    ]
+  });
+
+  /* =========================================================
+     Slide 6: 3 Squares + 7 Cubes 10-Question Speed Sprint (20 pts)
+  ========================================================= */
+  const spStartBtn = document.getElementById("spStartBtn");
+  const spPhaseTag = document.getElementById("spPhaseTag");
+  const spProgTag = document.getElementById("spProgTag");
+  const spScoreTag = document.getElementById("spScoreTag");
+  const spTimeTag = document.getElementById("spTimeTag");
+  const spTimerBar = document.getElementById("spTimerBar");
+  const spQuestion = document.getElementById("spQuestion");
+  const spInputBox = document.getElementById("spInputBox");
+  const spFeedback = document.getElementById("spFeedback");
+  const spModeNote = document.getElementById("spModeNote");
+  const spDotsEl = document.getElementById("spDots");
+
+  let spActive = false;
+  let spQueue = [];
+  let spResults = [];
+  let spIdx = 0;
+  let spCorrect = 0;
+  let spInput = "";
+  let spTimeLeft = 60;
+  let spTimer = null;
+
+  function renderSprintDots() {
+    spDotsEl.innerHTML = "";
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement("div");
+      const kind = i < 3 ? "sq" : "cb";
+      let cls = "sp-dot " + kind;
+      if (spResults[i] === true) cls += " ok";
+      else if (spResults[i] === false) cls += " bad";
+      else if (spActive && i === spIdx) cls += " cur";
+      dot.className = cls;
+      dot.textContent = i < 3 ? `平${i+1}` : `立${i-2}`;
+      spDotsEl.appendChild(dot);
+    }
+  }
+  renderSprintDots();
+
+  function makeSprintQueue() {
+    // First 3 questions: smaller squares warmup (2^2..9^2)
+    const sqPool = [];
+    for (let n = 2; n <= 9; n++) {
+      sqPool.push({ q: `${n}² = ?`, ans: n * n, phase: "sq" });
+    }
+    // Last 7 questions: cubes main challenge (2^3..10^3)
+    const cbPool = [];
+    for (let n = 2; n <= 10; n++) {
+      cbPool.push({ q: `${n}³ = ?`, ans: n * n * n, phase: "cb" });
+    }
+    return shuffle(sqPool).slice(0, 3).concat(shuffle(cbPool).slice(0, 7));
+  }
+
+  function renderSprintInput() {
+    if (!spInput) {
+      spInputBox.textContent = spActive ? "請輸入答案" : "按上方「開始」";
+      spInputBox.classList.add("empty");
+    } else {
+      spInputBox.textContent = spInput;
+      spInputBox.classList.remove("empty");
+    }
+  }
+
+  function renderSprintPrompt() {
+    renderSprintDots();
+    if (spIdx >= spQueue.length) {
+      finishSprint(false);
+      return;
+    }
+    const cur = spQueue[spIdx];
+    if (cur.phase === "sq") {
+      spPhaseTag.className = "tag";
+      spPhaseTag.textContent = `熱身 · 平方數 (${spIdx + 1}/3)`;
+      spModeNote.textContent = "熱身階段（前 3 題）：快速回答平方數";
+    } else {
+      spPhaseTag.className = "tag orange";
+      spPhaseTag.textContent = `主力 · 立方數 (${spIdx - 2}/7)`;
+      spModeNote.textContent = "主力挑戰（後 7 題）：專攻 1–10 立方數！";
+    }
+    spProgTag.textContent = `第 ${spIdx + 1} / 10 題`;
+    spScoreTag.textContent = `答對 ${spCorrect} / 10`;
+    spQuestion.textContent = cur.q;
+    spInput = "";
+    renderSprintInput();
+  }
+
+  function finishSprint(timedOut) {
+    spActive = false;
+    clearInterval(spTimer);
+    spTimer = null;
+    renderSprintDots();
+    const pts = Math.min(30, spCorrect * 3);
+    spPhaseTag.className = "tag teal";
+    spPhaseTag.textContent = timedOut ? "時間到" : "全部完成";
+    spProgTag.textContent = "10 / 10 題";
+    spScoreTag.textContent = `答對 ${spCorrect} / 10`;
+    spQuestion.textContent = `總結：答對 ${spCorrect} / 10 題`;
+    spFeedback.style.color = spCorrect >= 8 ? "var(--teal)" : "var(--blue)";
+    spFeedback.textContent = `本次獲得 ${pts} / 30 分！可再按「重新 10 題衝刺」刷新最高分。`;
+    spStartBtn.textContent = "↻ 重新 10 題衝刺";
+    if (classroom) {
+      classroom.submit({
+        itemId: "quiz-s6-sprint",
+        itemTitle: "第 6 頁：3 平方＋7 立方正向衝刺",
+        itemType: "quiz",
+        responseValue: `${spCorrect}/10 題正確（剩餘 ${spTimeLeft}s）`,
+        isCorrect: spCorrect >= 6,
+        pointsAwarded: pts,
+        maxPoints: 30,
+        promptIfMissing: true
+      });
+    }
+  }
+
+  function submitSprintAnswer() {
+    if (!spActive || !spInput) return;
+    const cur = spQueue[spIdx];
+    const val = Number(spInput);
+    const ok = val === cur.ans;
+    spResults[spIdx] = ok;
+    if (ok) {
+      spCorrect += 1;
+      spFeedback.style.color = "var(--teal)";
+      spFeedback.textContent = `✓ 正確！${cur.q.replace("?", cur.ans)}`;
+    } else {
+      spFeedback.style.color = "var(--orange)";
+      spFeedback.textContent = `✗ ${cur.q.replace("?", cur.ans)}（你輸入了 ${val}）`;
+    }
+    spIdx += 1;
+    renderSprintPrompt();
+  }
+
+  function startSprint() {
+    clearInterval(spTimer);
+    spQueue = makeSprintQueue();
+    spResults = [];
+    spIdx = 0;
+    spCorrect = 0;
+    spTimeLeft = 60;
+    spActive = true;
+    spStartBtn.textContent = "↻ 重新開始";
+    spFeedback.textContent = "";
+    spTimeTag.textContent = "剩餘 60s";
+    spTimerBar.style.width = "100%";
+    spTimerBar.classList.remove("warn");
+    renderSprintPrompt();
+
+    spTimer = setInterval(() => {
+      spTimeLeft -= 1;
+      spTimeTag.textContent = `剩餘 ${spTimeLeft}s`;
+      spTimerBar.style.width = `${(spTimeLeft / 60) * 100}%`;
+      if (spTimeLeft <= 15) spTimerBar.classList.add("warn");
+      if (spTimeLeft <= 0) finishSprint(true);
+    }, 1000);
+  }
+
+  spStartBtn.addEventListener("click", startSprint);
+
+  function handleKeypad(k) {
+    if (!spActive) return;
+    if (k === "del") {
+      spInput = spInput.slice(0, -1);
+      renderSprintInput();
+    } else if (k === "enter") {
+      submitSprintAnswer();
+    } else if (spInput.length < 4) {
+      spInput += k;
+      renderSprintInput();
+    }
+  }
+
+  document.getElementById("spKeypad").querySelectorAll(".key-btn").forEach((b) => {
+    b.addEventListener("click", () => handleKeypad(b.dataset.k));
+  });
+
+  /* =========================================================
+     Slide 7: Reverse 10-Question Sprint (30 pts)
+  ========================================================= */
+  const rvStartBtn = document.getElementById("rvStartBtn");
+  const rvPhaseTag = document.getElementById("rvPhaseTag");
+  const rvProgTag = document.getElementById("rvProgTag");
+  const rvScoreTag = document.getElementById("rvScoreTag");
+  const rvTimeTag = document.getElementById("rvTimeTag");
+  const rvTimerBar = document.getElementById("rvTimerBar");
+  const rvTarget = document.getElementById("rvTarget");
+  const rvBaseSlot = document.getElementById("rvBaseSlot");
+  const rvExpSlot = document.getElementById("rvExpSlot");
+  const rvTabBase = document.getElementById("rvTabBase");
+  const rvTabExp = document.getElementById("rvTabExp");
+  const rvFeedback = document.getElementById("rvFeedback");
+  const rvModeNote = document.getElementById("rvModeNote");
+  const rvDotsEl = document.getElementById("rvDots");
+
+  let rvActive = false;
+  let rvQueue = [];
+  let rvResults = [];
+  let rvIdx = 0;
+  let rvCorrect = 0;
+  let rvBase = "";
+  let rvExp = "";
+  let rvSlotFocus = "base";
+  let rvTimeLeft = 75;
+  let rvTimer = null;
+
+  function supDigits(s) {
+    const map = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹" };
+    return String(s).replace(/[0-9]/g, (c) => map[c] || c);
+  }
+
+  function powInt(b, e) {
+    let r = 1;
+    for (let i = 0; i < e; i++) {
+      r *= b;
+      if (r > 1000000) return Infinity;
+    }
+    return r;
+  }
+
+  function renderRvDots() {
+    rvDotsEl.innerHTML = "";
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement("div");
+      const kind = i < 3 ? "sq" : "cb";
+      let cls = "sp-dot " + kind;
+      if (rvResults[i] === true) cls += " ok";
+      else if (rvResults[i] === false) cls += " bad";
+      else if (rvActive && i === rvIdx) cls += " cur";
+      dot.className = cls;
+      dot.textContent = i < 3 ? `平${i+1}` : `立${i-2}`;
+      rvDotsEl.appendChild(dot);
+    }
+  }
+  renderRvDots();
+
+  function makeReverseQueue() {
+    const sqPool = [];
+    for (let n = 2; n <= 10; n++) {
+      sqPool.push({ val: n * n, base: n, exp: 2, phase: "sq" });
+    }
+    const cbPool = [];
+    for (let n = 2; n <= 10; n++) {
+      cbPool.push({ val: n * n * n, base: n, exp: 3, phase: "cb" });
+    }
+    return shuffle(sqPool).slice(0, 3).concat(shuffle(cbPool).slice(0, 7));
+  }
+
+  function setRvFocus(slot) {
+    rvSlotFocus = slot;
+    rvBaseSlot.classList.toggle("active", slot === "base");
+    rvExpSlot.classList.toggle("active", slot === "exp");
+    rvTabBase.classList.toggle("active", slot === "base");
+    rvTabExp.classList.toggle("active", slot === "exp");
+  }
+
+  function renderRvInputs() {
+    if (!rvBase) {
+      rvBaseSlot.textContent = "底數";
+      rvBaseSlot.classList.add("empty");
+    } else {
+      rvBaseSlot.textContent = rvBase;
+      rvBaseSlot.classList.remove("empty");
+    }
+    if (!rvExp) {
+      rvExpSlot.textContent = "次方";
+      rvExpSlot.classList.add("empty");
+    } else {
+      rvExpSlot.textContent = rvExp;
+      rvExpSlot.classList.remove("empty");
+    }
+  }
+
+  function renderReversePrompt() {
+    renderRvDots();
+    if (rvIdx >= rvQueue.length) {
+      finishReverse(false);
+      return;
+    }
+    const cur = rvQueue[rvIdx];
+    if (cur.phase === "sq") {
+      rvPhaseTag.className = "tag";
+      rvPhaseTag.textContent = `熱身 · 平方反轉 (${rvIdx + 1}/3)`;
+      rvModeNote.textContent = "熱身階段（前 3 題）：寫出平方數的底數與次方";
+    } else {
+      rvPhaseTag.className = "tag violet";
+      rvPhaseTag.textContent = `主力 · 立方反轉 (${rvIdx - 2}/7)`;
+      rvModeNote.textContent = "主力挑戰（後 7 題）：看到立方數，寫出底數與次方！";
+    }
+    rvProgTag.textContent = `第 ${rvIdx + 1} / 10 題`;
+    rvScoreTag.textContent = `答對 ${rvCorrect} / 10`;
+    rvTarget.textContent = String(cur.val);
+    rvBase = "";
+    rvExp = "";
+    setRvFocus("base");
+    renderRvInputs();
+  }
+
+  function finishReverse(timedOut) {
+    rvActive = false;
+    clearInterval(rvTimer);
+    rvTimer = null;
+    renderRvDots();
+    const pts = Math.min(30, rvCorrect * 3);
+    rvPhaseTag.className = "tag teal";
+    rvPhaseTag.textContent = timedOut ? "時間到" : "全部完成";
+    rvProgTag.textContent = "10 / 10 題";
+    rvScoreTag.textContent = `答對 ${rvCorrect} / 10`;
+    rvTarget.textContent = `答對 ${rvCorrect} / 10`;
+    rvFeedback.style.color = rvCorrect >= 8 ? "var(--teal)" : "var(--blue)";
+    rvFeedback.textContent = `本次獲得 ${pts} / 30 分！可再按「重新反轉衝刺」刷新最高分。`;
+    rvStartBtn.textContent = "↻ 重新反轉衝刺";
+    if (classroom) {
+      classroom.submit({
+        itemId: "quiz-s7-reverse",
+        itemTitle: "第 7 頁：反轉 10 題（寫出底數與次方）",
+        itemType: "quiz",
+        responseValue: `${rvCorrect}/10 題正確（剩餘 ${rvTimeLeft}s）`,
+        isCorrect: rvCorrect >= 6,
+        pointsAwarded: pts,
+        maxPoints: 30,
+        promptIfMissing: true
+      });
+    }
+  }
+
+  function submitReverseAnswer() {
+    if (!rvActive) return;
+    if (!rvBase) {
+      setRvFocus("base");
+      rvFeedback.style.color = "var(--orange)";
+      rvFeedback.textContent = "請先輸入底數！";
+      return;
+    }
+    if (!rvExp) {
+      setRvFocus("exp");
+      rvFeedback.style.color = "var(--blue)";
+      rvFeedback.textContent = "已填底數，請輸入次方後再按「確認 ↵」";
+      return;
+    }
+    const b = Number(rvBase);
+    const e = Number(rvExp);
+    if (e < 2 || b < 2) {
+      rvFeedback.style.color = "var(--orange)";
+      rvFeedback.textContent = "底數與次方均須 ≥ 2（不能寫成 1 次方或底數 1）";
+      return;
+    }
+    const cur = rvQueue[rvIdx];
+    const ok = powInt(b, e) === cur.val;
+    rvResults[rvIdx] = ok;
+    if (ok) {
+      rvCorrect += 1;
+      rvFeedback.style.color = "var(--teal)";
+      rvFeedback.textContent = `✓ 正確！${cur.val} = ${b}${supDigits(e)}`;
+    } else {
+      rvFeedback.style.color = "var(--orange)";
+      rvFeedback.textContent = `✗ ${cur.val} = ${cur.base}${supDigits(cur.exp)}（你寫了 ${b}${supDigits(e)}）`;
+    }
+    rvIdx += 1;
+    renderReversePrompt();
+  }
+
+  function startReverse() {
+    clearInterval(rvTimer);
+    rvQueue = makeReverseQueue();
+    rvResults = [];
+    rvIdx = 0;
+    rvCorrect = 0;
+    rvTimeLeft = 75;
+    rvActive = true;
+    rvStartBtn.textContent = "↻ 重新開始";
+    rvFeedback.textContent = "";
+    rvTimeTag.textContent = "剩餘 75s";
+    rvTimerBar.style.width = "100%";
+    rvTimerBar.classList.remove("warn");
+    renderReversePrompt();
+
+    rvTimer = setInterval(() => {
+      rvTimeLeft -= 1;
+      rvTimeTag.textContent = `剩餘 ${rvTimeLeft}s`;
+      rvTimerBar.style.width = `${(rvTimeLeft / 75) * 100}%`;
+      if (rvTimeLeft <= 15) rvTimerBar.classList.add("warn");
+      if (rvTimeLeft <= 0) finishReverse(true);
+    }, 1000);
+  }
+
+  rvStartBtn.addEventListener("click", startReverse);
+  rvBaseSlot.addEventListener("click", () => setRvFocus("base"));
+  rvExpSlot.addEventListener("click", () => setRvFocus("exp"));
+  rvTabBase.addEventListener("click", () => setRvFocus("base"));
+  rvTabExp.addEventListener("click", () => setRvFocus("exp"));
+
+  function handleRvKeypad(k) {
+    if (!rvActive) return;
+    if (k === "del") {
+      if (rvSlotFocus === "base") rvBase = rvBase.slice(0, -1);
+      else rvExp = rvExp.slice(0, -1);
+      renderRvInputs();
+    } else if (k === "enter") {
+      submitReverseAnswer();
+    } else {
+      if (rvSlotFocus === "base" && rvBase.length < 2) rvBase += k;
+      else if (rvSlotFocus === "exp" && rvExp.length < 2) rvExp += k;
+      renderRvInputs();
+    }
+  }
+
+  document.getElementById("rvKeypad").querySelectorAll(".key-btn").forEach((b) => {
+    b.addEventListener("click", () => handleRvKeypad(b.dataset.k));
+  });
+
+  /* =========================================================
+     Keyboard shortcuts (slide nav + sprint typing on Slide 6 & 7)
+  ========================================================= */
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+    if (index === 5 && spActive) {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleKeypad(e.key); return; }
+      if (e.key === "Backspace") { e.preventDefault(); handleKeypad("del"); return; }
+      if (e.key === "Enter") { e.preventDefault(); handleKeypad("enter"); return; }
+    }
+    if (index === 6 && rvActive) {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleRvKeypad(e.key); return; }
+      if (e.key === "Backspace") { e.preventDefault(); handleRvKeypad("del"); return; }
+      if (e.key === "Enter") { e.preventDefault(); handleRvKeypad("enter"); return; }
+      if (e.key === "Tab" || e.key === "^" || e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setRvFocus(rvSlotFocus === "base" ? "exp" : "base");
+        return;
+      }
+    }
+
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+      if (e.key === " " && (tag === "BUTTON" || tag === "INPUT")) return;
+      e.preventDefault(); goTo(index + 1);
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      e.preventDefault(); goTo(index - 1);
+    } else if (e.key === "Home") {
+      e.preventDefault(); goTo(0);
+    } else if (e.key === "End") {
+      e.preventDefault(); goTo(slides.length - 1);
+    } else if (e.key === "f" || e.key === "F") {
+      e.preventDefault(); toggleFullscreen();
+    }
+  });
+})();
+</script>
+</body>
+</html>
