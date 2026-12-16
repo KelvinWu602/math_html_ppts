@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Percentile 講位置，唔講分數｜F2 Ch.7</title>
+<style>
+  :root{
+    --paper:#f7f4ed; --card:#fff; --ink:#14213d; --muted:#647084; --line:#e6dfd2;
+    --blue:#2563eb; --blue-soft:#eaf1ff; --orange:#ea580c; --orange-soft:#fff0e6;
+    --teal:#0f766e; --teal-soft:#e6f5f2; --violet:#7c3aed; --violet-soft:#f1eafe;
+    --red:#dc2626; --green:#15803d; --shadow:0 14px 34px rgba(20,33,61,.09);
+    --radius:22px; --font:"Avenir Next","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;
+  }
+  *{box-sizing:border-box} html,body{height:100%;margin:0}
+  body{font-family:var(--font);background:#0b1220;color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+  button,input{font:inherit}
+  #app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column}
+  .progress-track{position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.1);z-index:30}
+  #progressBar{height:100%;width:8.33%;background:linear-gradient(90deg,var(--blue),#38bdf8);transition:width .35s ease}
+  .stage-wrap{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:1280px;height:720px;flex:0 0 auto;transform-origin:center;border-radius:20px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.45);background:var(--paper)}
+  .slide{position:absolute;inset:0;padding:26px 44px 22px;background:var(--paper);opacity:0;visibility:hidden;pointer-events:none;transform:translateX(18px);transition:opacity .35s,transform .35s,visibility .35s;display:flex;flex-direction:column;font-size:16px}
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+  .eyebrow{font-size:16px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+  .slide-head h2{margin:5px 0 0;font-size:32px;line-height:1.14;letter-spacing:-.025em}
+  .slide-head .sub{margin:7px 0 0;font-size:17px;color:var(--muted);line-height:1.45}
+  .slide-body{flex:1;min-height:0;margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .tag{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:16px;font-weight:850}
+  .tag.orange{background:var(--orange-soft);color:var(--orange)} .tag.teal{background:var(--teal-soft);color:var(--teal)} .tag.violet{background:var(--violet-soft);color:var(--violet)}
+  .big-rule{display:flex;align-items:center;justify-content:center;gap:16px;padding:18px 24px;border-radius:20px;background:var(--ink);color:#fff;font-size:26px;font-weight:850;letter-spacing:.01em}
+  .big-rule span{color:#fdba74}
+  .controls{position:relative;z-index:30;min-height:52px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;background:rgba(7,12,22,.94);color:#dbe5f5;font-size:16px;border-top:1px solid rgba(255,255,255,.08)}
+  .ctrl-nav{display:inline-flex;align-items:center;gap:8px}
+  .controls button{font-size:16px;appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f8fafc;font-weight:750;min-height:36px;padding:0 14px;border-radius:10px;cursor:pointer}
+  .controls button:disabled{opacity:.38;cursor:default}.page-label{min-width:58px;text-align:center;color:#aebbd0;font-weight:750;font-variant-numeric:tabular-nums}
+  .key-hint{color:#8ea3c2}.hint-key{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:5px;margin:0 2px}
+  @media(max-width:1024px),(pointer:coarse){.controls button{min-height:42px}.key-hint{display:none}}
+  @media(max-width:680px){.ctrl-nav{width:100%;justify-content:space-between}}
+
+  /* title */
+  .title-slide{background:radial-gradient(900px 520px at 84% 24%,rgba(37,99,235,.3),transparent 62%),radial-gradient(700px 500px at 10% 100%,rgba(15,118,110,.28),transparent 64%),#0c1730;color:#f8fafc;padding:48px 62px 42px;overflow:hidden}
+  .title-slide::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.11) 1px,transparent 1.5px);background-size:26px 26px;opacity:.5}
+  .title-top,.title-main,.title-foot{position:relative;z-index:2}.title-top{display:flex;gap:12px;align-items:center;color:#aebed8;font-size:16px}
+  .chapter-chip{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-weight:850;color:#fff}
+  .title-main{margin-top:62px;max-width:760px}.title-slide .eyebrow{color:#7dd3fc}
+  .title-slide h1{margin:14px 0 0;font-size:58px;line-height:1.12;letter-spacing:-.035em}.title-slide h1 span{color:#fdba74}
+  .title-sub{margin:22px 0 0;font-size:22px;line-height:1.55;color:#cbd8ee}.title-tags{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap}
+  .title-tags span{padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#dbe7f8;font-weight:700}
+  .title-foot{position:absolute;left:62px;bottom:30px;color:#8ea3c2}.title-art{position:absolute;right:38px;bottom:76px;width:430px;height:350px;z-index:1}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%}
+  .student-card{padding:26px;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .student-card .who{font-size:18px;font-weight:850;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .score-ring{width:170px;height:170px;border-radius:50%;display:grid;place-items:center;margin:24px 0 18px;background:conic-gradient(var(--blue) 0 70%,#e2e8f0 70% 100%);position:relative}
+  .score-ring::after{content:"";position:absolute;inset:16px;border-radius:50%;background:#fff}
+  .score-ring b{position:relative;z-index:1;font-size:52px;letter-spacing:-.04em}.score-ring small{position:relative;z-index:1;display:block;font-size:16px;color:var(--muted);margin-top:-8px}
+  .student-card.orange .score-ring{background:conic-gradient(var(--orange) 0 70%,#e2e8f0 70% 100%)}
+  .percentile-badge{font-size:34px;font-weight:900;color:var(--blue)}.orange .percentile-badge{color:var(--orange)}
+  .student-card p{font-size:18px;line-height:1.5;color:#3d4960;margin:10px 0 0}
+  .vote-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:16px}
+  .choice{appearance:none;-webkit-appearance:none;color:var(--ink);-webkit-text-fill-color:var(--ink);border:2px solid var(--line);background:#fff;border-radius:16px;padding:16px 18px;text-align:left;cursor:pointer;font-size:18px;font-weight:750;line-height:1.35;transition:.15s}
+  .choice:hover{border-color:#93c5fd;transform:translateY(-1px)}.choice.correct{border-color:var(--green);background:#f0fdf4}.choice.wrong{border-color:var(--red);background:#fef2f2}
+  .feedback{min-height:52px;margin-top:14px;padding:13px 18px;border-radius:14px;background:var(--blue-soft);color:#1e3a8a;font-size:17px;line-height:1.45;opacity:0;transform:translateY(4px);transition:.2s}
+  .feedback.show{opacity:1;transform:none}
+
+  .definition-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;height:100%}
+  .definition-card{padding:30px}.definition-card h3{font-size:25px;margin:0 0 16px}.definition-card p{font-size:20px;line-height:1.65;margin:0}
+  .formula{margin-top:24px;padding:20px;border-radius:16px;background:var(--blue-soft);text-align:center;font-size:25px;font-weight:850;color:#1d4ed8}
+  .steps{display:grid;gap:14px}.step{padding:20px 22px;display:flex;gap:16px;align-items:flex-start}.step-num{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font-weight:900}
+  .step h3{margin:2px 0 5px;font-size:20px}.step p{margin:0;color:var(--muted);line-height:1.45;font-size:17px}
+
+  .rank-layout{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;height:100%}
+  .rank-card{padding:22px}.scores{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:16px}
+  .score-cell{height:72px;border-radius:13px;background:#f1f5f9;border:1px solid #e2e8f0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:850;font-size:19px;color:#94a3b8;transition:.15s}
+  .score-cell small{font-size:16px;font-weight:750}.score-cell.below{background:var(--blue-soft);border-color:#bfdbfe;color:var(--blue)}
+  .score-cell.selected{background:var(--orange);border-color:var(--orange);color:#fff;transform:translateY(-4px);box-shadow:0 8px 18px rgba(234,88,12,.25)}
+  .slider-block{margin-top:22px}.slider-head{display:flex;justify-content:space-between;font-size:17px;font-weight:800;margin-bottom:10px}
+  input[type=range]{width:100%;accent-color:var(--blue);height:28px;cursor:pointer}
+  .readout{padding:26px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+  .readout .label{color:var(--muted);font-weight:850;letter-spacing:.08em;text-transform:uppercase}.readout .value{font-size:72px;font-weight:950;letter-spacing:-.05em;color:var(--blue);line-height:1.05}
+  .readout p{font-size:19px;line-height:1.55;color:#3d4960}.readout .equation{padding:14px;border-radius:14px;background:#f8fafc;border:1px solid var(--line);font-weight:850;font-size:19px}
+
+  .quartile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:4px}
+  .quartile{padding:26px;text-align:center}.quartile .symbol{font-size:54px;font-weight:950;letter-spacing:-.04em}.quartile h3{font-size:22px;margin:8px 0}.quartile p{color:var(--muted);line-height:1.55;font-size:17px}
+  .quartile.q1 .symbol{color:var(--teal)}.quartile.q2 .symbol{color:var(--blue)}.quartile.q3 .symbol{color:var(--orange)}
+  .number-line{margin-top:22px;padding:24px 30px}.line-track{position:relative;height:14px;border-radius:999px;background:linear-gradient(90deg,var(--teal) 0 25%,var(--blue) 25% 50%,var(--orange) 50% 75%,#cbd5e1 75% 100%);margin:34px 8px 12px}
+  .line-marker{position:absolute;top:-13px;width:40px;height:40px;border-radius:50%;background:#fff;border:4px solid var(--ink);display:grid;place-items:center;font-weight:950;transform:translateX(-50%)}
+  .line-labels{display:flex;justify-content:space-between;color:var(--muted);font-weight:750}
+
+  .quiz-layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:20px;height:100%}
+  .prompt-card{padding:28px;display:flex;flex-direction:column;justify-content:center}.prompt-card .question{font-size:29px;line-height:1.4;font-weight:850}
+  .prompt-card p{font-size:18px;line-height:1.55;color:var(--muted)}
+  .options{display:grid;gap:13px;align-content:center}.options .choice{font-size:19px;padding:19px 21px}
+  .quiz-feedback{grid-column:1/-1}
+
+  .chart-layout{display:grid;grid-template-columns:1.35fr .65fr;gap:20px;height:100%}
+  .chart-card{padding:18px 20px}.chart-title{display:flex;justify-content:space-between;align-items:center;font-weight:850;font-size:18px;margin-bottom:6px}
+  canvas{display:block;width:100%;height:auto}.chart-note{color:var(--muted);line-height:1.45;margin:8px 0 0}
+  .side-readout{padding:24px;display:flex;flex-direction:column;justify-content:center}.side-readout .value{font-size:58px;font-weight:950;color:var(--blue);line-height:1}
+  .side-readout p{font-size:18px;line-height:1.55;color:#3d4960}
+
+  .compare-classes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .class-card{padding:24px}.class-card h3{font-size:24px;margin:0 0 18px}.distribution{height:150px;display:flex;align-items:flex-end;gap:8px;border-bottom:3px solid #cbd5e1;padding:0 8px}
+  .bar{flex:1;border-radius:8px 8px 0 0;background:#bfdbfe;position:relative}.bar.hot{background:var(--orange)}
+  .class-card p{font-size:18px;line-height:1.55;color:#3d4960}.class-card strong{color:var(--ink)}
+
+  .waiting-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%}
+  .waiting-card{padding:28px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+  .waiting-card .icon{font-size:64px}.waiting-card h3{font-size:27px;margin:14px 0 8px}.waiting-card p{font-size:19px;line-height:1.55;color:var(--muted)}
+  .waiting-card.good{border-top:8px solid var(--teal)}.waiting-card.bad{border-top:8px solid var(--orange)}
+
+  .exit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .exit-card{padding:22px}.exit-card h3{font-size:20px;line-height:1.4;margin:0 0 16px;min-height:84px}
+  .exit-card .choice{width:100%;margin-top:9px;font-size:16px;padding:12px 14px}
+  .summary-strip{margin-top:18px}
+  .teacher-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;height:100%}
+  .teacher-card{padding:24px}.teacher-card h3{font-size:23px;margin:0 0 14px}.teacher-card li{font-size:17px;line-height:1.55;margin:9px 0;color:#3d4960}
+  .teacher-card ul{padding-left:22px;margin:0}
+  .cr-pill,.cr-toast,.cr-modal p,.cr-modal label,.cr-modal input,.cr-modal-actions button{font-size:16px !important}
+
+  .quiz-stage{background:linear-gradient(155deg,#fff 0%,#f7faff 100%)}
+  .step-jump{display:inline-flex;gap:6px;margin-left:4px}.step-jump button{min-height:36px;padding:0 11px;border-radius:999px;font-size:16px}
+  @media(max-width:1100px),(pointer:coarse){.step-jump{display:none}}
+  .practice-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+  .quiz-dots{display:flex;gap:6px;flex-wrap:wrap}.quiz-dot{width:30px;height:30px;border-radius:50%;background:#eef2f7;border:1.5px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:850;color:var(--muted)}
+  .quiz-dot.active{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);outline:2px solid rgba(37,99,235,.22)}
+  .quiz-dot.done{background:var(--teal);border-color:var(--teal);color:#fff}.quiz-dot.wrong{background:var(--orange);border-color:var(--orange);color:#fff}
+  .practice-question{font-size:38px;line-height:1.35;font-weight:900;text-align:center;margin:18px auto 24px;max-width:980px;letter-spacing:-.02em}
+  .practice-visual{display:none;max-width:760px;margin:-8px auto 14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px 14px}
+  .practice-visual.show{display:block}.practice-visual canvas{display:block;width:100%;height:218px}
+  .quiz-stage.has-visual .practice-question{font-size:32px;margin:8px auto 12px}
+  .quiz-stage.has-visual .practice-options .choice{padding:13px 18px;font-size:19px}
+  .practice-options{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:980px;margin:0 auto;width:100%}
+  .practice-options .choice{font-size:20px;padding:20px 22px;text-align:center}
+  .practice-feedback{max-width:980px;margin:16px auto 0}
+  .small-btn{appearance:none;border:1.5px solid #cbd5e1;background:#fff;color:var(--ink);-webkit-text-fill-color:var(--ink);border-radius:999px;padding:8px 14px;font-size:16px;font-weight:850;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+  .pr-two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;flex:1;min-height:0}
+  .pr-box{padding:18px 22px;display:flex;flex-direction:column;gap:8px;min-height:0}
+  .prog-row{display:grid;grid-template-columns:1.15fr 110px 88px auto;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:#fcfbf8;font-size:16px}
+  .prog-bar-bg{height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:4px}.prog-bar-fill{height:100%;border-radius:999px;background:var(--blue);transition:width .3s}
+  .rec-card{padding:10px 12px;border-radius:14px;border:1.5px solid #fed7aa;background:#fff8f3;display:flex;flex-direction:column;gap:5px;font-size:16px;flex:0 0 auto}
+  .rec-card.todo{border-color:#bfdbfe;background:#f4f8ff}.rec-card.done{border-color:#99f6e4;background:#f0fdfa}
+  .context-card{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 34px}
+  .context-icon{font-size:64px;line-height:1;margin-bottom:18px}
+  .context-term{font-size:48px;line-height:1.05;font-weight:950;letter-spacing:-.035em;color:var(--ink)}
+  .context-percentile{font-size:30px;font-weight:950;margin-top:8px}
+  .context-card.teal .context-percentile{color:var(--teal)} .context-card.orange .context-percentile{color:var(--orange)}
+  .context-verdict{font-size:30px;font-weight:900;margin:24px 0 14px}
+  .context-card p{font-size:20px;line-height:1.55;color:var(--muted);margin:0}
+  @media(prefers-reduced-motion:reduce){.slide,#progressBar,.feedback{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress-track"><div id="progressBar"></div></div>
+  <div class="stage-wrap"><div id="stage">
+
+    <section class="slide title-slide active" aria-label="封面">
+      <div class="title-top"><span class="chapter-chip">F2 · Chapter 7</span><span>More about Statistical Charts</span></div>
+      <div class="title-main">
+        <div class="eyebrow">Percentiles</div>
+        <h1>Percentile 講<span>位置</span>，<br>唔講分數</h1>
+        <p class="title-sub">同樣考 70 分，為甚麼一個是 P90，另一個只是 P40？</p>
+        <div class="title-tags"><span>先數人，後讀數</span><span>互動探索 ×4</span><span>概念測驗 ×4</span><span>15 題挑戰</span></div>
+      </div>
+      <div class="title-foot">← → 轉頁 · F 全屏 · 共 100 分</div>
+      <svg class="title-art" viewBox="0 0 430 350" fill="none" aria-hidden="true">
+        <defs><linearGradient id="curveGlow" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#fb923c"/></linearGradient></defs>
+        <g stroke="#fff" stroke-opacity=".16"><path d="M35 300H405M35 235H405M35 170H405M35 105H405M35 40H405"/><path d="M35 300V35M110 300V35M185 300V35M260 300V35M335 300V35M405 300V35"/></g>
+        <path d="M38 298 C120 296 165 282 215 205 S315 62 402 42" stroke="url(#curveGlow)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M260 300V105H35" stroke="#fdba74" stroke-width="3" stroke-dasharray="8 8"/>
+        <circle cx="260" cy="105" r="11" fill="#fdba74" stroke="#0c1730" stroke-width="4"/>
+        <text x="276" y="98" fill="#fff" font-size="24" font-weight="800" font-family="Avenir Next,PingFang HK,sans-serif">P75</text>
+        <text x="42" y="332" fill="#9fb3d1" font-size="16" font-weight="700" font-family="Avenir Next,PingFang HK,sans-serif">score →        cumulative % ↑</text>
+      </svg>
+    </section>
+
+    <section class="slide" aria-label="同分不同 percentile">
+      <div class="slide-head"><div class="eyebrow">01 · The hook</div><h2>同樣 70 分，邊個「勁啲」？</h2><p class="sub">先投票。不要只看分數，要看他們在自己班的位置。</p></div>
+      <div class="slide-body">
+        <div class="two-col" style="height:360px">
+          <article class="card student-card"><div class="who">Student A · Class A</div><div class="score-ring"><div><b>70</b><small>marks</small></div></div><div class="percentile-badge">90th percentile</div><p>全班約 90% 同學的分數低於他。</p></article>
+          <article class="card student-card orange"><div class="who">Student B · Class B</div><div class="score-ring"><div><b>70</b><small>marks</small></div></div><div class="percentile-badge">40th percentile</div><p>全班約 40% 同學的分數低於他。</p></article>
+        </div>
+        <div class="vote-row" id="hookVote">
+          <button class="choice" data-value="A">A 的相對位置較高</button>
+          <button class="choice" data-value="same">兩人完全一樣</button>
+          <button class="choice" data-value="B">B 的相對位置較高</button>
+        </div>
+        <div class="feedback" id="hookFeedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Percentile 定義">
+      <div class="slide-head"><div class="eyebrow">02 · Definition</div><h2>Percentile 回答一條問題</h2><p class="sub">「有多少百分比的數據，低於這個數值？」</p></div>
+      <div class="slide-body definition-layout">
+        <article class="card definition-card">
+          <span class="tag">The 75th percentile · P75</span>
+          <h3 style="margin-top:18px">約 75% 的數據低於 P75</h3>
+          <p>如果你的成績是第 75 百分位數，意思不是你答對了 75%，也不是你考了 75 分；而是你在整組人之中，排在約四分之三的位置。</p>
+          <div class="formula">先數人 → 再除以總人數 → 換成百分比</div>
+        </article>
+        <div class="steps">
+          <article class="card step"><div class="step-num">1</div><div><h3>排好數據</h3><p>由小至大排列，先看清楚整組分布。</p></div></article>
+          <article class="card step"><div class="step-num">2</div><div><h3>數低於它的人</h3><p>Percentile 的主角是「人數比例」，不是分數本身。</p></div></article>
+          <article class="card step"><div class="step-num">3</div><div><h3>讀出位置</h3><p>P90 是接近頂部的位置；P10 是接近底部的位置。</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="20 人排名互動">
+      <div class="slide-head"><div class="eyebrow">03 · Drag the rank</div><h2>20 位同學：拖動位置，看看 percentile</h2><p class="sub">橙色是被選中的同學；藍色是分數低於他的同學。</p></div>
+      <div class="slide-body rank-layout">
+        <article class="card rank-card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:19px">Scores arranged from lowest to highest</strong><span class="tag orange">探索 +5 分</span></div>
+          <div class="scores" id="scoreGrid"></div>
+          <div class="slider-block">
+            <div class="slider-head"><span>由低至高第幾位？</span><span id="rankLabel">第 16 位</span></div>
+            <input id="rankSlider" type="range" min="1" max="20" step="1" value="16" aria-label="排名位置">
+          </div>
+          <p style="color:var(--muted);line-height:1.45;margin:8px 0 0">課堂估算：percentile rank ≈ 低於該同學的人數 ÷ 總人數 × 100%。不同統計軟件的精確定義可能略有不同。</p>
+        </article>
+        <article class="card readout">
+          <div class="label">Approximate percentile</div><div class="value" id="rankPercentile">P75</div>
+          <p id="rankSentence">這位同學考 81 分；20 人中有 15 人低於他。</p>
+          <div class="equation" id="rankEquation">15 ÷ 20 × 100% = 75%</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="四分位數">
+      <div class="slide-head"><div class="eyebrow">04 · Special percentiles</div><h2>P25、P50、P75 有自己的名字</h2><p class="sub">它們把整組數據切成四份。</p></div>
+      <div class="slide-body">
+        <div class="quartile-grid">
+          <article class="card quartile q1"><div class="symbol">P25</div><h3>Lower quartile · Q1</h3><p>約 25% 數據低於 Q1。<br>它是第一個四分位數。</p></article>
+          <article class="card quartile q2"><div class="symbol">P50</div><h3>Median · Q2</h3><p>約 50% 數據低於 median。<br>它就是中位數。</p></article>
+          <article class="card quartile q3"><div class="symbol">P75</div><h3>Upper quartile · Q3</h3><p>約 75% 數據低於 Q3。<br>它是第三個四分位數。</p></article>
+        </div>
+        <article class="card number-line">
+          <div class="line-track">
+            <span class="line-marker" style="left:25%">25</span><span class="line-marker" style="left:50%">50</span><span class="line-marker" style="left:75%">75</span>
+          </div>
+          <div class="line-labels"><span>0%</span><span>Q1</span><span>Median</span><span>Q3</span><span>100%</span></div>
+          <div class="big-rule" style="margin-top:22px">Median 不是平均數；它是 <span>P50</span> 的位置。</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="常見誤解測驗">
+      <div class="slide-head"><div class="eyebrow">05 · Trap check</div><h2>哪一句才是正確的？</h2><p class="sub">小心：percentile 最喜歡偽裝成分數和百分比答對率。</p></div>
+      <div class="slide-body quiz-layout qa-card" data-qid="quiz-meaning" data-qtitle="測驗：P80 的正確意思" data-correct="position">
+        <article class="card prompt-card"><span class="tag orange">測驗 +5 分</span><p class="question">一位同學的成績是第 80 百分位數（P80）。這代表甚麼？</p><p>選出最準確的解釋。</p></article>
+        <div class="options">
+          <button class="choice qa-opt" data-val="marks" data-label="考了80分">A. 他考了 80 分。</button>
+          <button class="choice qa-opt" data-val="correct-rate" data-label="答對80%">B. 他答對了 80% 的題目。</button>
+          <button class="choice qa-opt" data-val="position" data-label="約80%同學低於他">C. 約 80% 同學的成績低於他。</button>
+          <button class="choice qa-opt" data-val="top80" data-label="最高80%">D. 他屬於成績最高的 80%。</button>
+        </div>
+        <div class="feedback quiz-feedback qa-explain">正確。P80 講的是相對位置：約 80% 數據低於他，所以他大約位於最高的 20%。</div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="由 percentile 讀分數">
+      <div class="slide-head"><div class="eyebrow">06 · Read the curve</div><h2>由 percentile，讀出分數</h2><p class="sub">Cumulative frequency curve 的 y 軸可以換成累積百分比。</p></div>
+      <div class="slide-body chart-layout">
+        <article class="card chart-card">
+          <div class="chart-title"><span>Class test · cumulative percentage curve</span><span class="tag">探索 +5 分</span></div>
+          <canvas id="percentileChart" width="760" height="390" aria-label="累積百分比曲線，可由 percentile 讀出分數"></canvas>
+          <div class="slider-block" style="margin-top:8px"><div class="slider-head"><span>拖動 percentile</span><span id="curvePercentileLabel">P75</span></div><input id="curveSlider" type="range" min="5" max="95" step="5" value="75" aria-label="Percentile"></div>
+        </article>
+        <article class="card side-readout">
+          <div class="label" style="color:var(--muted);font-weight:850;letter-spacing:.08em">ESTIMATED SCORE</div>
+          <div class="value" id="curveScore">約 74</div>
+          <p id="curveSentence">先在 y 軸找 75%，水平移到曲線，再垂直落到分數軸。</p>
+          <div class="big-rule" style="font-size:20px;padding:15px">y 軸找位置<br><span>↓</span> x 軸讀分數</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="由分數估 percentile">
+      <div class="slide-head"><div class="eyebrow">07 · Reverse reading</div><h2>反過來：70 分大約是第幾 percentile？</h2><p class="sub">同一條曲線，今次由 x 軸出發。</p></div>
+      <div class="slide-body chart-layout">
+        <article class="card chart-card">
+          <div class="chart-title"><span>Score → cumulative percentage</span><span class="tag teal">探索 +5 分</span></div>
+          <canvas id="reverseChart" width="760" height="390" aria-label="由分數估計 percentile 的累積百分比曲線"></canvas>
+          <div class="slider-block" style="margin-top:8px"><div class="slider-head"><span>拖動分數</span><span id="reverseScoreLabel">70 分</span></div><input id="reverseSlider" type="range" min="35" max="95" step="5" value="70" aria-label="分數"></div>
+        </article>
+        <article class="card side-readout">
+          <div class="label" style="color:var(--muted);font-weight:850;letter-spacing:.08em">ESTIMATED PERCENTILE</div>
+          <div class="value" id="reversePercentile">約 P65</div>
+          <p id="reverseSentence">約 65% 同學低於 70 分，所以 70 分大約位於 P65。</p>
+          <div class="big-rule" style="font-size:20px;padding:15px">x 軸找分數<br><span>↑</span> y 軸讀位置</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="比較兩班測驗">
+      <div class="slide-head"><div class="eyebrow">08 · Compare groups</div><h2>Percentile 必須連同「哪一組人」一起看</h2><p class="sub">離開了比較組別，P90 這個數字幾乎沒有意思。</p></div>
+      <div class="slide-body">
+        <div class="compare-classes">
+          <article class="card class-card"><h3>Class A：整體分數較低</h3><div class="distribution"><div class="bar" style="height:82%"></div><div class="bar" style="height:100%"></div><div class="bar" style="height:76%"></div><div class="bar" style="height:48%"></div><div class="bar hot" style="height:24%"></div><div class="bar" style="height:10%"></div></div><p>70 分已經接近右端，所以可以是 <strong>P90</strong>。</p></article>
+          <article class="card class-card"><h3>Class B：整體分數較高</h3><div class="distribution"><div class="bar" style="height:12%"></div><div class="bar" style="height:28%"></div><div class="bar hot" style="height:52%"></div><div class="bar" style="height:86%"></div><div class="bar" style="height:100%"></div><div class="bar" style="height:72%"></div></div><p>同樣 70 分只在中間偏左，所以只是 <strong>P40</strong>。</p></article>
+        </div>
+        <div class="quiz-layout qa-card" data-qid="quiz-compare" data-qtitle="測驗：比較不同組別的 percentile" data-correct="group" style="height:210px;margin-top:18px">
+          <article class="card prompt-card" style="padding:20px 24px"><span class="tag orange">測驗 +5 分</span><p class="question" style="font-size:23px;margin:10px 0 0">小明在甲組位於 P90，小華在乙組位於 P40。小明的實際分數是否必然高於小華？</p></article>
+          <div class="options" style="gap:9px">
+            <button class="choice qa-opt" data-val="always" data-label="必然">A. 必然，90 永遠大於 40。</button>
+            <button class="choice qa-opt" data-val="group" data-label="不必然，要看比較組別">B. 不必然，要看兩組人的水平。</button>
+            <button class="choice qa-opt" data-val="score" data-label="只看分數">C. 不用理會 percentile，只看分數便足夠。</button>
+          </div>
+          <div class="feedback quiz-feedback qa-explain" style="margin-top:0">正確。Percentile 是組內位置；不同組別的水平不同，不能只用 P90 和 P40 直接比較實際能力。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="高 percentile 不一定好">
+      <div class="slide-head"><div class="eyebrow">09 · Higher is not always better</div><h2>P90 有時是好消息，有時是壞消息</h2><p class="sub">先問：這個數值愈大，究竟代表愈好還是愈差？</p></div>
+      <div class="slide-body">
+        <div class="two-col" style="height:100%">
+          <article class="card context-card teal" style="border-top:8px solid var(--teal)"><div class="context-icon">🏆</div><div class="context-term">Test score</div><div class="context-percentile">P90</div><div class="context-verdict">通常是好消息</div><p>約 90% 同學的分數低於你。<br>分數愈高通常愈好，所以位置接近頂部。</p></article>
+          <article class="card context-card orange" style="border-top:8px solid var(--orange)"><div class="context-icon">⏳</div><div class="context-term">Waiting time</div><div class="context-percentile">P90</div><div class="context-verdict">通常是壞消息</div><p>約 90% 人的等候時間比你短。<br>等候時間愈長愈差，所以你等得特別久。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="等候時間測驗">
+      <div class="slide-head"><div class="eyebrow">10 · Interpret carefully</div><h2>醫院等候時間的 P90 是 4 小時</h2><p class="sub">這句話真正告訴我們甚麼？</p></div>
+      <div class="slide-body quiz-layout qa-card" data-qid="quiz-waiting" data-qtitle="測驗：等候時間 P90 的意思" data-correct="below">
+        <article class="card prompt-card"><span class="tag orange">測驗 +5 分</span><p class="question">「等候時間的第 90 百分位數是 4 小時。」</p><p>不要被「90」嚇到。先數人，再讀數。</p></article>
+        <div class="options">
+          <button class="choice qa-opt" data-val="average" data-label="平均4小時">A. 平均等候時間是 4 小時。</button>
+          <button class="choice qa-opt" data-val="below" data-label="約90%人等候少於4小時">B. 約 90% 病人的等候時間少於 4 小時。</button>
+          <button class="choice qa-opt" data-val="exactly" data-label="90%人剛好4小時">C. 90% 病人剛好等了 4 小時。</button>
+          <button class="choice qa-opt" data-val="longest" data-label="最長4小時">D. 最長等候時間是 4 小時。</button>
+        </div>
+        <div class="feedback quiz-feedback qa-explain">正確。約 90% 病人等候少於 4 小時；餘下約 10% 等得更久，所以 P90 常用來監察最差的一段體驗。</div>
+      </div>
+    </section>
+
+
+
+    <section class="slide" aria-label="情境判斷 10 題">
+      <div class="slide-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div><div class="eyebrow">11 · 10 quizzes in a row · Given the nature of the data</div><h2>高 percentile：好消息定壞消息？</h2></div>
+        <span class="tag orange" id="contextScoreTag">情境分數 0 / 30</span>
+      </div>
+      <div class="slide-body card quiz-stage" style="padding:20px 28px">
+        <div class="practice-top">
+          <strong id="contextProgress" style="font-size:18px">第 1 / 10 題</strong>
+          <div class="quiz-dots" id="contextDots" aria-label="情境題目進度"></div>
+          <button class="small-btn" id="contextReset" type="button">↺ 重做本關</button>
+        </div>
+        <div class="practice-question" id="contextQuestion"></div>
+        <div class="practice-options" id="contextOptions" style="grid-template-columns:1fr 1fr 1fr"></div>
+        <div class="feedback practice-feedback" id="contextFeedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="15 題挑戰">
+      <div class="slide-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div><div class="eyebrow">12 · 15 quizzes in a row</div><h2>15 題挑戰：先數人，後讀數</h2></div>
+        <span class="tag teal" id="practiceScoreTag">挑戰分數 0 / 30</span>
+      </div>
+      <div class="slide-body card quiz-stage" style="padding:20px 28px">
+        <div class="practice-top">
+          <strong id="practiceProgress" style="font-size:18px">第 1 / 10 題</strong>
+          <div class="quiz-dots" id="practiceDots" aria-label="挑戰題目進度"></div>
+          <button class="small-btn" id="practiceReset" type="button">↺ 重做本關</button>
+        </div>
+        <div class="practice-question" id="practiceQuestion"></div>
+        <div class="practice-visual" id="practiceVisual"><canvas id="practiceChart" width="760" height="250" aria-label="Cumulative percentage curve"></canvas></div>
+        <div class="practice-options" id="practiceOptions"></div>
+        <div class="feedback practice-feedback" id="practiceFeedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Exit ticket">
+      <div class="slide-head"><div class="eyebrow">13 · Exit ticket</div><h2>離開課室前，證明你真的明白</h2><p class="sub">三題都圍繞同一句：先數人，後讀數。</p></div>
+      <div class="slide-body">
+        <div class="exit-grid">
+          <article class="card exit-card qa-card" data-qid="quiz-exit-median" data-qtitle="Exit ticket：Median 是 P50" data-correct="p50">
+            <span class="tag">1 · +5 分</span><h3>Median 對應哪一個 percentile？</h3>
+            <button class="choice qa-opt" data-val="p25" data-label="P25">P25</button>
+            <button class="choice qa-opt" data-val="p50" data-label="P50">P50</button>
+            <button class="choice qa-opt" data-val="p75" data-label="P75">P75</button>
+            <div class="feedback qa-explain">Median 就是 P50。</div>
+          </article>
+          <article class="card exit-card"><span class="tag teal">2 · 想一想</span><h3>全班 40 人，你的成績高於其中 30 人。你的 percentile 約是多少？</h3><button class="choice reveal-btn" data-target="exit2">顯示答案</button><div class="feedback" id="exit2">30 ÷ 40 × 100% = 75%，約為 P75。</div></article>
+          <article class="card exit-card"><span class="tag violet">3 · 一句總結</span><h3>為甚麼「P80 = 80 分」是錯的？</h3><button class="choice reveal-btn" data-target="exit3">顯示答案</button><div class="feedback" id="exit3">P80 是位置：約 80% 數據低於該數值；實際分數可以是 55、70 或 95。</div></article>
+        </div>
+        <div class="big-rule summary-strip">Percentile 講 <span>位置</span>，唔講 <span>分數</span>。</div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="教師備註">
+      <div class="slide-head"><div class="eyebrow">Appendix · Teacher notes</div><h2>教師備註：四堂怎樣用這份 deck</h2><p class="sub">學生不需要看這一頁；它把概念、圖像閱讀和誤解檢查串起來。</p></div>
+      <div class="slide-body teacher-grid">
+        <article class="card teacher-card"><h3>建議流程</h3><ul>
+          <li><strong>Lesson 1：</strong>第 2–5 頁。先投票，再定義 percentile 和 quartiles。</li>
+          <li><strong>Lesson 2：</strong>第 6–8 頁。先拆誤解，再練習由 percentile 讀分數及反向閱讀。</li>
+          <li><strong>Lesson 3：</strong>第 9–11 頁。比較不同組別，並討論高 percentile 是否必然較好。</li>
+          <li><strong>Lesson 4：</strong>第 12 頁情境 10 題、第 13 頁 15 題挑戰、第 14 頁 exit ticket，再配合工作紙作個人練習和 peer marking。</li>
+        </ul></article>
+        <article class="card teacher-card"><h3>要守住的界線</h3><ul>
+          <li>本 deck 使用課堂近似：低於該數值的比例 × 100%。</li>
+          <li>不同教材和軟件對 percentile 的插值方法可能略有差異；考試時跟從題目和課本定義。</li>
+          <li>由 cumulative frequency curve 讀出的數值是估計值，應使用「約」。</li>
+          <li>比較 percentile 前，必須確認比較的是同一組人，還是水平不同的組別。</li>
+        </ul></article>
+      </div>
+    </section>
+
+
+    <section class="slide" aria-label="學習進度與重溫建議">
+      <div class="slide-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div><div class="eyebrow">Final · Learning Progress &amp; Next Steps · 個人化總結</div><h2>Learning Progress Summary：概念完成度</h2></div>
+        <span class="tag teal" id="prTotalTag">總分 0 / 100 分</span>
+      </div>
+      <div class="slide-body"><div class="pr-two-col">
+        <div class="card pr-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:18px" id="prStudentHdr">個人章節成績單</strong><span class="tag" id="prMasteryTag">剛開始</span></div>
+          <div id="prRows" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:center"></div>
+        </div>
+        <div class="card pr-box" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:18px">建議你重溫邊頁 / 重做邊題</strong><span class="tag orange" id="prRecCountTag">學習建議</span></div>
+          <div id="prRecs" style="display:flex;flex-direction:column;gap:9px;flex:1;overflow-y:auto"></div>
+        </div>
+      </div></div>
+    </section>
+  </div></div>
+  <nav class="controls" aria-label="投影片控制">
+    <div class="ctrl-nav">
+      <button id="prevBtn" type="button">← 上一頁</button><span class="page-label" id="pageLabel">1 / 16</span><button id="nextBtn" type="button">下一頁 →</button><button id="fullBtn" type="button" aria-label="全屏">⛶</button>
+    </div>
+    <span class="step-jump"><button type="button" data-jump="1">概念</button><button type="button" data-jump="6">讀圖</button><button type="button" data-jump="12">15 題挑戰</button><button type="button" data-jump="15">總結</button></span><span class="key-hint">快捷鍵 <span class="hint-key">←</span><span class="hint-key">→</span></span>
+  </nav>
+</div>
+
+<script src="/js/classroom.js"></script>
+<script>
+(function(){
+  "use strict";
+  const LESSON_ID = "f2-ch7-percentile";
+  const solvedMap = {};
+  const itemMeta = {
+    "explore-hook-vote":{module:"position",label:"同分不同 percentile 投票",slide:1,max:5},
+    "explore-rank-slider":{module:"position",label:"20 人排名探索",slide:3,max:5},
+    "quiz-meaning":{module:"position",label:"P80 的正確意思",slide:5,max:5},
+    "explore-percentile-to-score":{module:"curve",label:"由 percentile 讀分數",slide:6,max:5},
+    "explore-score-to-percentile":{module:"curve",label:"由分數估 percentile",slide:7,max:5},
+    "quiz-compare":{module:"compare",label:"跨組比較 percentile",slide:8,max:5},
+    "quiz-waiting":{module:"context",label:"等候時間 P90",slide:10,max:5},
+    "quiz-exit-median":{module:"position",label:"Median 與 P50",slide:13,max:5}
+  };
+  const practiceModules = ["position","position","position","position","curve","curve","context","compare","position","position","position","curve","curve","compare","context"];
+  for(let i=1;i<=15;i++) itemMeta[`practice-${i}`] = {module:practiceModules[i-1],label:`15 題挑戰第 ${i} 題`,slide:12,max:2};
+  for(let i=1;i<=10;i++) itemMeta[`context-${i}`] = {module:"context",label:`情境判斷第 ${i} 題`,slide:11,max:3};
+
+  const classroom = window.ClassroomSDK ? window.ClassroomSDK.init({
+    lessonId: LESSON_ID,
+    maxScore: 100,
+    totalItems: 33,
+    promptOnLoad: false,
+    onRestore(items){
+      for(const item of items){
+        if(!item || !item.item_id) continue;
+        const pts = Number(item.points_awarded || 0);
+        const ok = item.item_type === "explore" ? pts > 0 : Number(item.is_correct) === 1;
+        solvedMap[item.item_id] = {ok, pts, val:item.response_value};
+        const card = document.querySelector(`.qa-card[data-qid="${item.item_id}"]`);
+        if(card){
+          const btn = Array.from(card.querySelectorAll(".qa-opt")).find(b => b.dataset.label === item.response_value);
+          if(btn) applyQuizVisual(card, btn, ok);
+        }
+      }
+      if(typeof renderProgressReport === "function") renderProgressReport();
+      if(typeof renderPractice === "function") renderPractice(false);
+      if(typeof renderContext === "function") renderContext(false);
+    }
+  }) : null;
+
+  function submit(item){
+    const pts = Number(item.pointsAwarded || 0);
+    const ok = item.itemType === "explore" ? pts > 0 : Boolean(item.isCorrect);
+    const previous = solvedMap[item.itemId];
+    if(!previous || pts >= previous.pts || ok) solvedMap[item.itemId] = {ok, pts:Math.max(pts, previous?.pts || 0), val:item.responseValue};
+    if(typeof renderProgressReport === "function") renderProgressReport();
+    if(classroom) classroom.submit({promptIfMissing:true, ...item});
+  }
+  function applyQuizVisual(card, btn, isCorrect){
+    card.querySelectorAll(".qa-opt").forEach(b => b.classList.remove("correct","wrong"));
+    btn.classList.add(isCorrect ? "correct" : "wrong");
+    const explain = card.querySelector(".qa-explain");
+    if(explain) explain.classList.toggle("show", isCorrect);
+  }
+
+  /* Navigation */
+  const stage = document.getElementById("stage");
+  const stageWrap = document.querySelector(".stage-wrap");
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const pageLabel = document.getElementById("pageLabel");
+  const progressBar = document.getElementById("progressBar");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const fullBtn = document.getElementById("fullBtn");
+  let index = 0;
+  function fitStage(){
+    const scale = Math.min(stageWrap.clientWidth / 1280, stageWrap.clientHeight / 720) * .985;
+    if(scale > 0) stage.style.transform = `scale(${scale})`;
+  }
+  function goTo(n){
+    index = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s,i) => s.classList.toggle("active", i === index));
+    pageLabel.textContent = `${index + 1} / ${slides.length}`;
+    progressBar.style.width = `${(index + 1) / slides.length * 100}%`;
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === slides.length - 1;
+    if(index === slides.length - 1 && typeof renderProgressReport === "function") renderProgressReport();
+  }
+  prevBtn.addEventListener("click", () => goTo(index - 1));
+  nextBtn.addEventListener("click", () => goTo(index + 1));
+  if(document.documentElement.requestFullscreen){
+    fullBtn.addEventListener("click", () => {
+      if(document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    });
+  } else fullBtn.style.display = "none";
+  document.addEventListener("keydown", e => {
+    if(e.target.matches("input,textarea,select")) return;
+    if(e.key === "ArrowRight" || e.key === "PageDown") goTo(index + 1);
+    if(e.key === "ArrowLeft" || e.key === "PageUp") goTo(index - 1);
+    if(e.key.toLowerCase() === "f") fullBtn.click();
+  });
+  let touchX = null;
+  stage.addEventListener("touchstart", e => {
+    if(e.target.closest("input,select,textarea,button,canvas,a")) { touchX = null; return; }
+    touchX = e.changedTouches[0].clientX;
+  }, {passive:true});
+  stage.addEventListener("touchend", e => {
+    if(touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if(Math.abs(dx) > 60) goTo(index + (dx < 0 ? 1 : -1));
+    touchX = null;
+  }, {passive:true});
+  window.addEventListener("resize", fitStage);
+  if(window.ResizeObserver) new ResizeObserver(fitStage).observe(stageWrap);
+  document.querySelectorAll("[data-jump]").forEach(btn => btn.addEventListener("click", () => goTo(Number(btn.dataset.jump))));
+
+  /* Hook vote: exploration, not a right/wrong quiz */
+  const hookFeedback = document.getElementById("hookFeedback");
+  document.querySelectorAll("#hookVote .choice").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#hookVote .choice").forEach(b => b.classList.remove("correct","wrong"));
+      const isA = btn.dataset.value === "A";
+      btn.classList.add(isA ? "correct" : "wrong");
+      hookFeedback.textContent = isA
+        ? "正確。兩人的實際分數相同，但 A 在自己班的位置高得多：約 90% 同學低於他。"
+        : "再想一想：分數相同，不代表相對位置相同。A 是 P90，B 是 P40，所以 A 在自己班的位置較高。";
+      hookFeedback.classList.add("show");
+      submit({itemId:"explore-hook-vote",itemTitle:"探索：同樣70分，P90與P40投票",itemType:"explore",responseValue:btn.textContent.trim(),isCorrect:null,pointsAwarded:5,maxPoints:5});
+    });
+  });
+
+  /* Rank explorer */
+  const scores = [32,38,41,45,48,52,55,58,60,63,66,69,72,75,78,81,84,88,92,96];
+  const scoreGrid = document.getElementById("scoreGrid");
+  scores.forEach((score,i) => {
+    const cell = document.createElement("div");
+    cell.className = "score-cell";
+    cell.innerHTML = `${score}<small>#${i + 1}</small>`;
+    scoreGrid.appendChild(cell);
+  });
+  const rankSlider = document.getElementById("rankSlider");
+  function updateRank(){
+    const pos = Number(rankSlider.value);
+    const below = pos - 1;
+    const pct = Math.round(below / scores.length * 100);
+    document.querySelectorAll(".score-cell").forEach((cell,i) => {
+      cell.classList.toggle("below", i < below);
+      cell.classList.toggle("selected", i === below);
+    });
+    document.getElementById("rankLabel").textContent = `第 ${pos} 位`;
+    document.getElementById("rankPercentile").textContent = `P${pct}`;
+    document.getElementById("rankSentence").textContent = `這位同學考 ${scores[below]} 分；20 人中有 ${below} 人低於他。`;
+    document.getElementById("rankEquation").textContent = `${below} ÷ 20 × 100% = ${pct}%`;
+    return {pos,below,pct,score:scores[below]};
+  }
+  rankSlider.addEventListener("input", updateRank);
+  rankSlider.addEventListener("change", () => {
+    const r = updateRank();
+    submit({itemId:"explore-rank-slider",itemTitle:"探索：20人排名與percentile",itemType:"explore",responseValue:`第${r.pos}位，${r.score}分，約P${r.pct}`,isCorrect:null,pointsAwarded:5,maxPoints:5});
+  });
+
+  /* Cumulative percentage curve */
+  const curvePoints = [[30,0],[40,10],[50,25],[60,45],[70,65],[80,82],[90,95],[100,100]];
+  function scoreAtPercentile(p){
+    for(let i=1;i<curvePoints.length;i++){
+      const [x1,y1] = curvePoints[i-1], [x2,y2] = curvePoints[i];
+      if(p <= y2) return x1 + (p-y1) * (x2-x1) / (y2-y1);
+    }
+    return 100;
+  }
+  function percentileAtScore(score){
+    for(let i=1;i<curvePoints.length;i++){
+      const [x1,y1] = curvePoints[i-1], [x2,y2] = curvePoints[i];
+      if(score <= x2) return y1 + (score-x1) * (y2-y1) / (x2-x1);
+    }
+    return 100;
+  }
+  function drawCurve(canvas, markerScore, markerPct){
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height, m = {l:58,r:24,t:18,b:48};
+    const X = score => m.l + (score-30)/70*(W-m.l-m.r);
+    const Y = pct => H-m.b - pct/100*(H-m.t-m.b);
+    ctx.clearRect(0,0,W,H);
+    ctx.font = "600 16px Avenir Next,PingFang HK,sans-serif";
+    ctx.strokeStyle = "#e6dfd2"; ctx.fillStyle = "#647084"; ctx.lineWidth = 1;
+    for(let p=0;p<=100;p+=25){
+      ctx.beginPath(); ctx.moveTo(m.l,Y(p)); ctx.lineTo(W-m.r,Y(p)); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(`${p}%`, m.l-9, Y(p)+5);
+    }
+    for(let s=30;s<=100;s+=10){
+      ctx.beginPath(); ctx.moveTo(X(s),m.t); ctx.lineTo(X(s),H-m.b); ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillText(String(s), X(s), H-22);
+    }
+    ctx.fillStyle = "#14213d"; ctx.font = "800 16px Avenir Next,PingFang HK,sans-serif";
+    ctx.textAlign = "center"; ctx.fillText("Score", (m.l+W-m.r)/2, H-3);
+    ctx.save(); ctx.translate(16,(m.t+H-m.b)/2); ctx.rotate(-Math.PI/2); ctx.fillText("Cumulative %",0,0); ctx.restore();
+
+    ctx.beginPath();
+    curvePoints.forEach(([score,pct],i) => i ? ctx.lineTo(X(score),Y(pct)) : ctx.moveTo(X(score),Y(pct)));
+    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke();
+
+    ctx.setLineDash([8,7]); ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(m.l,Y(markerPct)); ctx.lineTo(X(markerScore),Y(markerPct)); ctx.lineTo(X(markerScore),H-m.b); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(X(markerScore),Y(markerPct),9,0,Math.PI*2);
+    ctx.fillStyle = "#ea580c"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.stroke();
+  }
+
+  const curveSlider = document.getElementById("curveSlider");
+  function updateCurve(){
+    const p = Number(curveSlider.value), score = scoreAtPercentile(p);
+    document.getElementById("curvePercentileLabel").textContent = `P${p}`;
+    document.getElementById("curveScore").textContent = `約 ${Math.round(score)}`;
+    document.getElementById("curveSentence").textContent = `先在 y 軸找 ${p}%，水平移到曲線，再垂直落到分數軸，得到約 ${Math.round(score)} 分。`;
+    drawCurve(document.getElementById("percentileChart"), score, p);
+    return {p,score};
+  }
+  curveSlider.addEventListener("input", updateCurve);
+  curveSlider.addEventListener("change", () => {
+    const r = updateCurve();
+    submit({itemId:"explore-percentile-to-score",itemTitle:"探索：由percentile讀出分數",itemType:"explore",responseValue:`P${r.p} → 約${Math.round(r.score)}分`,isCorrect:null,pointsAwarded:5,maxPoints:5});
+  });
+
+  const reverseSlider = document.getElementById("reverseSlider");
+  function updateReverse(){
+    const score = Number(reverseSlider.value), p = percentileAtScore(score);
+    document.getElementById("reverseScoreLabel").textContent = `${score} 分`;
+    document.getElementById("reversePercentile").textContent = `約 P${Math.round(p)}`;
+    document.getElementById("reverseSentence").textContent = `約 ${Math.round(p)}% 同學低於 ${score} 分，所以 ${score} 分大約位於 P${Math.round(p)}。`;
+    drawCurve(document.getElementById("reverseChart"), score, p);
+    return {score,p};
+  }
+  reverseSlider.addEventListener("input", updateReverse);
+  reverseSlider.addEventListener("change", () => {
+    const r = updateReverse();
+    submit({itemId:"explore-score-to-percentile",itemTitle:"探索：由分數估計percentile",itemType:"explore",responseValue:`${r.score}分 → 約P${Math.round(r.p)}`,isCorrect:null,pointsAwarded:5,maxPoints:5});
+  });
+
+  /* Scored quizzes */
+  document.querySelectorAll(".qa-card").forEach(card => {
+    card.querySelectorAll(".qa-opt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const isCorrect = btn.dataset.val === card.dataset.correct;
+        applyQuizVisual(card, btn, isCorrect);
+        submit({itemId:card.dataset.qid,itemTitle:card.dataset.qtitle,itemType:"quiz",responseValue:btn.dataset.label || btn.textContent.trim(),isCorrect,pointsAwarded:isCorrect ? 5 : 0,maxPoints:5});
+      });
+    });
+  });
+  document.querySelectorAll(".reveal-btn").forEach(btn => {
+    btn.addEventListener("click", () => document.getElementById(btn.dataset.target).classList.add("show"));
+  });
+
+
+  /* 15 quizzes in a row */
+  const practiceQuestions = [
+    {q:"P30 代表甚麼？",options:["考了 30 分","約 30% 數據低於該數值","答對 30%","最高 30%"],answer:1,hint:"先數低於該數值的人，再換成百分比。"},
+    {q:"Median 對應哪一個 percentile？",options:["P25","P50","P75","P100"],answer:1,hint:"Median 把數據分成上下兩半。"},
+    {q:"Upper quartile Q3 對應哪一個 percentile？",options:["P25","P50","P75","P90"],answer:2,hint:"Q3 是第三個四分位數。"},
+    {q:"全班 40 人，你高於其中 30 人。你的 percentile 約是多少？",options:["P30","P60","P75","P90"],answer:2,hint:"計算 30 ÷ 40 × 100%。"},
+    {q:"根據下圖的 cumulative percentage curve，P75 約對應多少分？",options:["約 64 分","約 74 分","約 84 分","約 95 分"],answer:1,hint:"在 y 軸找 75%，再水平移到曲線。"},
+    {q:"根據下圖的 cumulative percentage curve，60 分約是第幾 percentile？",options:["約 P25","約 P45","約 P65","約 P85"],answer:1,hint:"由 x 軸 60 分向上讀 cumulative %。"},
+    {q:"等候時間 P95 = 5 小時，代表甚麼？",options:["平均等 5 小時","約 95% 人等少於 5 小時","95% 人剛好等 5 小時","最長等 5 小時"],answer:1,hint:"P95 講低於 5 小時的比例。"},
+    {q:"小明在甲組位於 P90，小華在乙組位於 P40。小明的實際分數是否必然高於小華？",options:["必然","不必然，要看兩組的分數水平","只看 percentile 已足夠","P90 永遠較差"],answer:1,hint:"Percentile 是組內位置。"},
+    {q:"哪一句是錯的？",options:["P80 講相對位置","P80 不一定等於 80 分","P80 代表答對 80%","約 80% 數據低於 P80"],answer:2,hint:"分清位置、實際分數與答對率。"},
+    {q:"在同一組人之中，percentile 愈高代表甚麼？",options:["數值位置愈接近頂部","實際分數必然愈低","答對率必然相同","總人數愈多"],answer:0,hint:"同一組內，低於你的比例愈大，位置愈高。"},
+    {q:"Lower quartile Q1 對應哪一個 percentile？",options:["P10","P25","P50","P75"],answer:1,hint:"Q1 是第一個四分位數。"},
+    {q:"根據下圖的 cumulative percentage curve，P25 約對應多少分？",options:["約 40 分","約 50 分","約 60 分","約 70 分"],answer:1,hint:"在 y 軸找 25%，再水平移到曲線。"},
+    {q:"根據下圖的 cumulative percentage curve，80 分約是第幾 percentile？",options:["約 P65","約 P75","約 P82","約 P95"],answer:2,hint:"由 x 軸 80 分向上讀 cumulative %。"},
+    {q:"小明在甲組考 55 分，位於 P95；小華在乙組考 85 分，位於 P60。誰的實際分數較高？",options:["小明","小華","一樣高","只看 percentile 已知小明較高"],answer:1,hint:"實際分數直接比較 55 和 85；percentile 只講組內位置。"},
+    {q:"犯錯次數位於 P90，通常代表甚麼？",options:["犯錯比大多數人少","犯錯比大多數人多","答對 90%","犯錯次數是 90"],answer:1,hint:"先問數值愈大是愈好還是愈差。"}
+  ];
+  let practiceIndex = 0;
+  const practiceAttempts = Array(15).fill(0);
+  const practiceDots = document.getElementById("practiceDots");
+  practiceQuestions.forEach((_,i) => {
+    const dot = document.createElement("span"); dot.className = "quiz-dot"; dot.textContent = i + 1; practiceDots.appendChild(dot);
+  });
+  function practiceScore(){
+    return practiceQuestions.reduce((sum,_,i) => sum + (solvedMap[`practice-${i+1}`]?.pts || 0), 0);
+  }
+  function renderPractice(advance=true){
+    if(advance){
+      const next = practiceQuestions.findIndex((_,i) => !solvedMap[`practice-${i+1}`]?.ok);
+      if(next >= 0) practiceIndex = next;
+    }
+    const item = practiceQuestions[practiceIndex];
+    document.getElementById("practiceProgress").textContent = `第 ${practiceIndex + 1} / 15 題`;
+    document.getElementById("practiceQuestion").textContent = item.q;
+    const visual = document.getElementById("practiceVisual");
+    const stageCard = visual.closest(".quiz-stage");
+    if([4,5,11,12].includes(practiceIndex)){
+      visual.classList.add("show"); stageCard.classList.add("has-visual");
+      if(practiceIndex === 4) drawCurve(document.getElementById("practiceChart"), scoreAtPercentile(75), 75);
+      else if(practiceIndex === 5) drawCurve(document.getElementById("practiceChart"), 60, percentileAtScore(60));
+      else if(practiceIndex === 11) drawCurve(document.getElementById("practiceChart"), scoreAtPercentile(25), 25);
+      else drawCurve(document.getElementById("practiceChart"), 80, percentileAtScore(80));
+    } else {
+      visual.classList.remove("show"); stageCard.classList.remove("has-visual");
+    }
+    document.getElementById("practiceScoreTag").textContent = `挑戰分數 ${practiceScore()} / 30`;
+    Array.from(practiceDots.children).forEach((dot,i) => {
+      const state = solvedMap[`practice-${i+1}`];
+      dot.className = "quiz-dot" + (i === practiceIndex ? " active" : "") + (state?.ok ? " done" : state ? " wrong" : "");
+    });
+    const box = document.getElementById("practiceOptions"); box.innerHTML = "";
+    item.options.forEach((label,i) => {
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "choice"; btn.textContent = `${"ABCD"[i]}. ${label}`;
+      btn.addEventListener("click", () => answerPractice(i, btn));
+      box.appendChild(btn);
+    });
+    const fb = document.getElementById("practiceFeedback");
+    fb.className = "feedback practice-feedback"; fb.textContent = "";
+  }
+  function answerPractice(choice, btn){
+    const item = practiceQuestions[practiceIndex];
+    const id = `practice-${practiceIndex + 1}`;
+    practiceAttempts[practiceIndex]++;
+    const isCorrect = choice === item.answer;
+    const fb = document.getElementById("practiceFeedback");
+    document.querySelectorAll("#practiceOptions .choice").forEach(b => b.classList.remove("correct","wrong"));
+    btn.classList.add(isCorrect ? "correct" : "wrong");
+    if(isCorrect){
+      const pts = practiceAttempts[practiceIndex] === 1 ? 2 : 1;
+      fb.textContent = `正確，+${pts} 分。${item.hint}`;
+      fb.classList.add("show");
+      submit({itemId:id,itemTitle:`15 題挑戰第 ${practiceIndex + 1} 題`,itemType:"quiz",responseValue:item.options[choice],isCorrect:true,pointsAwarded:pts,maxPoints:2});
+      setTimeout(() => renderPractice(true), 850);
+    } else {
+      fb.textContent = `未啱，再諗吓：${item.hint}`;
+      fb.classList.add("show");
+      submit({itemId:id,itemTitle:`15 題挑戰第 ${practiceIndex + 1} 題`,itemType:"quiz",responseValue:item.options[choice],isCorrect:false,pointsAwarded:0,maxPoints:2});
+      renderPractice(false);
+      document.querySelectorAll("#practiceOptions .choice")[choice]?.classList.add("wrong");
+      fb.classList.add("show");
+    }
+  }
+  document.getElementById("practiceReset").addEventListener("click", () => {
+    practiceIndex = 0; practiceAttempts.fill(0); renderPractice(false);
+  });
+
+
+  /* Context judgement: 10 quizzes in a row */
+  const contextQuestions = [
+    {term:"Test score",nature:"測驗分數愈高通常愈好",answer:0},
+    {term:"Waiting time",nature:"等候時間愈長通常愈差",answer:1},
+    {term:"Number of errors",nature:"犯錯次數愈多通常愈差",answer:1},
+    {term:"Race finishing time",nature:"完成比賽所需時間愈長通常愈差",answer:1},
+    {term:"Typing speed",nature:"打字速度愈快通常愈好",answer:0},
+    {term:"Reaction time",nature:"反應時間愈長通常愈差",answer:1},
+    {term:"Memory test score",nature:"記憶測驗分數愈高通常愈好",answer:0},
+    {term:"Air pollution level",nature:"空氣污染程度愈高通常愈差",answer:1},
+    {term:"Monthly income",nature:"月入愈高通常愈好",answer:0},
+    {term:"Blood pressure",nature:"血壓過高通常對健康不利",answer:1}
+  ];
+  let contextIndex = 0;
+  const contextAttempts = Array(10).fill(0);
+  const contextDots = document.getElementById("contextDots");
+  contextQuestions.forEach((_,i) => { const dot=document.createElement("span"); dot.className="quiz-dot"; dot.textContent=i+1; contextDots.appendChild(dot); });
+  function contextScore(){ return contextQuestions.reduce((sum,_,i)=>sum+(solvedMap[`context-${i+1}`]?.pts||0),0); }
+  function renderContext(advance=true){
+    if(advance){ const next=contextQuestions.findIndex((_,i)=>!solvedMap[`context-${i+1}`]?.ok); if(next>=0) contextIndex=next; }
+    const item=contextQuestions[contextIndex];
+    document.getElementById("contextProgress").textContent=`第 ${contextIndex+1} / 10 題`;
+    document.getElementById("contextQuestion").innerHTML=`${item.nature}。<br><span style="color:var(--blue)">${item.term}</span> 位於 P90，通常是好消息定壞消息？`;
+    document.getElementById("contextScoreTag").textContent=`情境分數 ${contextScore()} / 30`;
+    Array.from(contextDots.children).forEach((dot,i)=>{ const state=solvedMap[`context-${i+1}`]; dot.className="quiz-dot"+(i===contextIndex?" active":"")+(state?.ok?" done":state?" wrong":""); });
+    const box=document.getElementById("contextOptions"); box.innerHTML="";
+    ["好消息","壞消息","只看 P90 已足夠，唔使理數據性質"].forEach((label,i)=>{
+      const btn=document.createElement("button"); btn.type="button"; btn.className="choice"; btn.textContent=`${"ABC"[i]}. ${label}`;
+      btn.addEventListener("click",()=>answerContext(i,btn)); box.appendChild(btn);
+    });
+    const fb=document.getElementById("contextFeedback"); fb.className="feedback practice-feedback"; fb.textContent="";
+  }
+  function answerContext(choice,btn){
+    const item=contextQuestions[contextIndex], id=`context-${contextIndex+1}`;
+    contextAttempts[contextIndex]++;
+    const isCorrect=choice===item.answer, fb=document.getElementById("contextFeedback");
+    document.querySelectorAll("#contextOptions .choice").forEach(b=>b.classList.remove("correct","wrong"));
+    btn.classList.add(isCorrect?"correct":"wrong");
+    if(isCorrect){
+      const pts=contextAttempts[contextIndex]===1?3:1;
+      fb.textContent=`正確，+${pts} 分。先看數據性質，再判斷高 percentile 是好是壞。`; fb.classList.add("show");
+      submit({itemId:id,itemTitle:`情境判斷：${item.term} P90`,itemType:"quiz",responseValue:choice===0?"好消息":"壞消息",isCorrect:true,pointsAwarded:pts,maxPoints:3});
+      setTimeout(()=>renderContext(true),850);
+    } else {
+      fb.textContent=`未啱，再諗吓：${item.nature}。`; fb.classList.add("show");
+      submit({itemId:id,itemTitle:`情境判斷：${item.term} P90`,itemType:"quiz",responseValue:["好消息","壞消息","不理數據性質"][choice],isCorrect:false,pointsAwarded:0,maxPoints:3});
+      renderContext(false);
+      document.querySelectorAll("#contextOptions .choice")[choice]?.classList.add("wrong");
+      fb.classList.add("show");
+    }
+  }
+  document.getElementById("contextReset").addEventListener("click",()=>{contextIndex=0;contextAttempts.fill(0);renderContext(false);});
+
+  /* Learning Progress Summary */
+  const modules = [
+    {id:"position",name:"Percentile 位置、定義與四分位數",slide:1},
+    {id:"curve",name:"Cumulative curve 雙向讀圖",slide:6},
+    {id:"compare",name:"跨組比較 percentile",slide:8},
+    {id:"context",name:"情境解讀：高 percentile 不一定好",slide:9}
+  ];
+  function renderProgressReport(){
+    const rows = document.getElementById("prRows");
+    const recs = document.getElementById("prRecs");
+    if(!rows || !recs) return;
+    let total = 0;
+    rows.innerHTML = "";
+    const wrong = [], todo = [];
+    modules.forEach(mod => {
+      const items = Object.entries(itemMeta).filter(([,m]) => m.module === mod.id);
+      const max = items.reduce((sum,[,m]) => sum + m.max, 0);
+      const score = items.reduce((sum,[id]) => sum + (solvedMap[id]?.pts || 0), 0);
+      total += score;
+      const assessed = items.filter(([id]) => !id.startsWith("explore-"));
+      const attemptedCount = assessed.filter(([id]) => solvedMap[id]).length;
+      const correctCount = assessed.filter(([id]) => solvedMap[id]?.ok).length;
+      const completion = assessed.length ? attemptedCount / assessed.length : 0;
+      const accuracy = attemptedCount ? correctCount / attemptedCount : 0;
+      const status = completion === 1 && accuracy >= .8 ? "已掌握" : attemptedCount ? "需加強" : "未開始";
+      const row = document.createElement("div"); row.className = "prog-row";
+      row.innerHTML = `<div><strong>${mod.name}</strong><div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${completion*100}%"></div></div><span style="color:var(--muted)">完成 ${attemptedCount}/${assessed.length} 題（${Math.round(completion*100)}%）· 答對 ${correctCount} 題</span></div><span>${score} / ${max} 分</span><span class="tag ${status === "已掌握" ? "teal" : status === "需加強" ? "orange" : ""}">${status}</span><button class="small-btn" type="button">前往 →</button>`;
+      row.querySelector("button").addEventListener("click", () => goTo(mod.slide));
+      rows.appendChild(row);
+    });
+    Object.entries(itemMeta).forEach(([id,meta]) => {
+      const state = solvedMap[id];
+      if(state && !state.ok) wrong.push({id,...meta});
+      else if(!state) todo.push({id,...meta});
+    });
+    document.getElementById("prTotalTag").textContent = `總分 ${total} / 100 分`;
+    document.getElementById("prMasteryTag").textContent = total >= 85 ? "掌握得很好" : total >= 60 ? "基本掌握" : total > 0 ? "繼續加油" : "剛開始";
+    const student = classroom?.getStudent?.();
+    document.getElementById("prStudentHdr").textContent = student?.name ? `${student.name}（${student.code}）的成績單` : "個人章節成績單";
+    recs.innerHTML = "";
+    const cards = [
+      ...wrong.slice(0,4).map(item => ({...item,type:"wrong"})),
+      ...todo.slice(0,Math.max(0,4-wrong.length)).map(item => ({...item,type:"todo"}))
+    ].slice(0,4);
+    if(!cards.length){
+      recs.innerHTML = `<div class="rec-card done"><strong>全部完成</strong><span>你已經完成所有探索和題目，可以挑戰用自己的說話解釋 P90。</span></div>`;
+    } else {
+      cards.forEach(item => {
+        const card = document.createElement("div"); card.className = `rec-card ${item.type === "todo" ? "todo" : ""}`;
+        card.innerHTML = `<strong>${item.type === "wrong" ? "錯題" : "未完成"}：${item.label}</strong><span>${item.type === "wrong" ? "先重溫概念，再重新作答。" : "完成這一項，檢查自己是否真的明白。"}</span><button class="small-btn" type="button">前往第 ${item.slide + 1} 頁 →</button>`;
+        card.querySelector("button").addEventListener("click", () => goTo(item.slide));
+        recs.appendChild(card);
+      });
+    }
+    document.getElementById("prRecCountTag").textContent = wrong.length ? `${wrong.length} 項需重溫` : todo.length ? `${todo.length} 項未完成` : "全部完成";
+  }
+
+  fitStage(); goTo(0); updateRank(); updateCurve(); updateReverse(); renderPractice(false); renderContext(false); renderProgressReport();
+})();
+</script>
+</body>
+</html>
